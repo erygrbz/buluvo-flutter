@@ -30,8 +30,10 @@ const ayar = {
     password: process.env.DB_PASS || v.sifre,
     database: process.env.DB_NAME || v.ad,
   },
-  // Oturum web tarafiyla ayni tabloyu (sessions) kullanir.
+  // Oturum cerezi web tarafiyla ayni tabloyu (sessions) kullanir.
   oturumGun: Number(process.env.OTURUM_GUN || 30),
+  smtp: dosya.smtp || null,
+  playPaketler: (dosya.playodeme && dosya.playodeme.paketler) || null,
   siteAdresi: process.env.SITE || dosya.siteadresi || "https://buluvo.com",
 };
 

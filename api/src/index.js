@@ -6,28 +6,56 @@ const { kullaniciCoz } = require("./oturum");
 const kimlik = require("./rotalar/kimlik");
 const deste = require("./rotalar/deste");
 const sohbet = require("./rotalar/sohbet");
+const profil = require("./rotalar/profil");
+const kesfet = require("./rotalar/kesfet");
+const bildirim = require("./rotalar/bildirim");
+const jeton = require("./rotalar/jeton");
 
-const SURUM = "api-0.1.0";
+const SURUM = "api-0.2.0";
+const UUID = "([0-9a-f-]{36})";
 
 // [yol kalibi, yontem, islev, oturumGerekli]
 const ROTALAR = [
-  [/^\/v1\/saglik$/,                 "GET",  (req, res) => json(res, 200, { ok: true, surum: SURUM, zaman: new Date().toISOString() }), false],
-  [/^\/v1\/kimlik\/giris$/,          "POST", kimlik.giris, false],
-  [/^\/v1\/kimlik\/cikis$/,          "POST", kimlik.cikis, false],
-  [/^\/v1\/ben$/,                    "GET",  kimlik.ben,   true],
-  [/^\/v1\/deste$/,                  "GET",  deste.liste,  true],
-  [/^\/v1\/deste\/kalan$/,           "GET",  deste.kalan,  true],
-  [/^\/v1\/deste\/begen$/,           "POST", deste.begen,  true],
-  [/^\/v1\/deste\/gec$/,             "POST", deste.gec,    true],
-  [/^\/v1\/sohbetler$/,              "GET",  sohbet.liste, true],
-  [/^\/v1\/sohbet\/([0-9a-f-]{36})\/mesajlar$/, "GET",  sohbet.mesajlar, true],
-  [/^\/v1\/sohbet\/([0-9a-f-]{36})\/mesaj$/,    "POST", sohbet.gonder,   true],
+  [/^\/v1\/saglik$/, "GET",
+    (req, res) => json(res, 200, { ok: true, surum: SURUM, zaman: new Date().toISOString() }), false],
+
+  // kimlik
+  [/^\/v1\/kimlik\/giris$/, "POST", kimlik.giris, false],
+  [/^\/v1\/kimlik\/kod-iste$/, "POST", kimlik.kodIste, false],
+  [/^\/v1\/kimlik\/kod-dogrula$/, "POST", kimlik.kodDogrula, false],
+  [/^\/v1\/kimlik\/cikis$/, "POST", kimlik.cikis, false],
+  [/^\/v1\/ben$/, "GET", kimlik.ben, true],
+
+  // deste
+  [/^\/v1\/deste$/, "GET", deste.liste, true],
+  [/^\/v1\/deste\/kalan$/, "GET", deste.kalan, true],
+  [/^\/v1\/deste\/begen$/, "POST", deste.begen, true],
+  [/^\/v1\/deste\/gec$/, "POST", deste.gec, true],
+
+  // sohbet
+  [/^\/v1\/sohbetler$/, "GET", sohbet.liste, true],
+  [new RegExp(`^/v1/sohbet/${UUID}/mesajlar$`), "GET", sohbet.mesajlar, true],
+  [new RegExp(`^/v1/sohbet/${UUID}/mesaj$`), "POST", sohbet.gonder, true],
+
+  // profil ve guvenlik
+  [new RegExp(`^/v1/profil/${UUID}$`), "GET", profil.goster, true],
+  [/^\/v1\/profil$/, "PUT", profil.guncelle, true],
+  [/^\/v1\/engelle$/, "POST", profil.engelle, true],
+  [/^\/v1\/sikayet$/, "POST", profil.sikayet, true],
+  [/^\/v1\/hesap-sil$/, "POST", profil.hesapSil, true],
+
+  // kesfet, bildirim, jeton
+  [/^\/v1\/kesfet$/, "GET", kesfet.liste, true],
+  [/^\/v1\/bildirim\/cihaz$/, "POST", bildirim.cihazKaydet, true],
+  [/^\/v1\/bildirim\/cihaz-sil$/, "POST", bildirim.cihazSil, true],
+  [/^\/v1\/okunmamis$/, "GET", bildirim.okunmamis, true],
+  [/^\/v1\/jeton$/, "GET", jeton.durum, true],
 ];
 
 function cors(res, origin) {
   res.setHeader("access-control-allow-origin", origin || "*");
   res.setHeader("access-control-allow-headers", "authorization, content-type");
-  res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+  res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS");
   res.setHeader("access-control-max-age", "600");
   res.setHeader("vary", "origin");
 }
@@ -35,13 +63,18 @@ function cors(res, origin) {
 const sunucu = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://yerel");
   cors(res, req.headers.origin);
-  if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
 
   try {
+    let yolVar = false;
     for (const [kalip, yontem, islev, oturumGerekli] of ROTALAR) {
       const esle = kalip.exec(url.pathname);
       if (!esle) continue;
-      if (req.method !== yontem) return hata(res, 405, "Bu yol icin yontem desteklenmiyor.");
+      yolVar = true;
+      if (req.method !== yontem) continue;
 
       let kul = null;
       if (oturumGerekli) {
@@ -50,15 +83,15 @@ const sunucu = http.createServer(async (req, res) => {
       }
       return await islev(req, res, kul, url, esle[1]);
     }
+    if (yolVar) return hata(res, 405, "Bu yol icin yontem desteklenmiyor.");
     return hata(res, 404, "Yol bulunamadi.");
   } catch (e) {
-    console.error("[api] hata", url.pathname, e && e.message);
+    console.error("[api] hata", req.method, url.pathname, e && e.message);
     return hata(res, 500, "Sunucu hatasi.");
   }
 });
 
-if (require.main === module) {
-  sunucu.listen(ayar.port, () => console.log(`[api] ${SURUM} dinliyor: ${ayar.port}`));
-}
+// Passenger/lsnode baslangic dosyasini require ettigi icin kosulsuz dinlenir.
+sunucu.listen(ayar.port, () => console.log(`[api] ${SURUM} dinliyor: ${ayar.port}`));
 
 module.exports = sunucu;
