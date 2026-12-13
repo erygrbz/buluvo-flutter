@@ -1,0 +1,153 @@
+import "package:cached_network_image/cached_network_image.dart";
+import "package:flutter/material.dart";
+import "../api.dart";
+import "../tema.dart";
+import "sohbet.dart";
+
+class SohbetlerEkrani extends StatefulWidget {
+  const SohbetlerEkrani({super.key});
+
+  @override
+  State<SohbetlerEkrani> createState() => SohbetlerEkraniDurum();
+}
+
+class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
+  List<Map<String, dynamic>> _liste = [];
+  bool _yukleniyor = true;
+  String? _hata;
+
+  @override
+  void initState() {
+    super.initState();
+    yenile();
+  }
+
+  Future<void> yenile() async {
+    try {
+      final d = await Api.sohbetler();
+      if (!mounted) return;
+      setState(() {
+        _liste = (d["sohbetler"] as List).cast<Map<String, dynamic>>();
+        _yukleniyor = false;
+        _hata = null;
+      });
+    } on ApiHata catch (h) {
+      if (!mounted) return;
+      setState(() {
+        _yukleniyor = false;
+        _hata = h.mesaj;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _yukleniyor = false;
+        _hata = "Baglanti kurulamadi.";
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext baglam) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Mesajlar")),
+      body: RefreshIndicator(onRefresh: yenile, child: _govde()),
+    );
+  }
+
+  Widget _govde() {
+    if (_yukleniyor) return const Center(child: CircularProgressIndicator());
+    if (_hata != null) {
+      return ListView(children: [
+        const SizedBox(height: 120),
+        Center(child: Text(_hata!, style: const TextStyle(color: Colors.black54))),
+      ]);
+    }
+    if (_liste.isEmpty) {
+      return ListView(children: const [
+        SizedBox(height: 120),
+        Icon(Icons.forum_outlined, size: 64, color: Colors.black26),
+        SizedBox(height: 12),
+        Center(
+          child: Text("Henuz mesajin yok.\nKesfet'ten birini begen.",
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+        ),
+      ]);
+    }
+    return ListView.separated(
+      itemCount: _liste.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 80),
+      itemBuilder: (b, i) => _satir(_liste[i]),
+    );
+  }
+
+  Widget _satir(Map<String, dynamic> s) {
+    final kisi = (s["kisi"] as Map).cast<String, dynamic>();
+    final okunmamis = (s["okunmamis"] as num?)?.toInt() ?? 0;
+    final foto = Api.fotoUrl(kisi["foto"]);
+    final kalin = okunmamis > 0;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: CircleAvatar(
+        radius: 28,
+        backgroundColor: const Color(0xFFEDE6F5),
+        backgroundImage: foto != null ? CachedNetworkImageProvider(foto) : null,
+        child: foto == null ? const Icon(Icons.person, color: Colors.black26) : null,
+      ),
+      title: Row(children: [
+        Flexible(
+          child: Text(
+            (kisi["ad"] ?? "Kisi").toString(),
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: kalin ? FontWeight.w800 : FontWeight.w600),
+          ),
+        ),
+        if (kisi["model"] == true)
+          Container(
+            margin: const EdgeInsets.only(left: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: blvMor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text("Buluvo Ekibi",
+                style: TextStyle(fontSize: 10, color: blvMor, fontWeight: FontWeight.w700)),
+          ),
+      ]),
+      subtitle: Text(
+        _onizleme(s),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: kalin ? Colors.black87 : Colors.black54,
+          fontWeight: kalin ? FontWeight.w700 : FontWeight.w400,
+        ),
+      ),
+      trailing: okunmamis > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration:
+                  BoxDecoration(color: blvPembe, borderRadius: BorderRadius.circular(12)),
+              child: Text("$okunmamis",
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+            )
+          : null,
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => SohbetEkrani(
+            sohbetId: s["id"].toString(),
+            baslik: (kisi["ad"] ?? "Sohbet").toString(),
+            foto: foto,
+          ),
+        ));
+        yenile();
+      },
+    );
+  }
+
+  String _onizleme(Map<String, dynamic> s) {
+    final son = s["sonMesaj"];
+    if (son == null || son.toString().isEmpty) return "Henuz mesaj yok";
+    return s["benimMi"] == true ? "Sen: $son" : son.toString();
+  }
+}
