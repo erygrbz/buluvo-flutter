@@ -79,8 +79,10 @@ async function liste(req, res, kul, url) {
 }
 
 // GET /v1/deste/kalan
+// Not: LIMIT 1 ile cagrilirsa her zaman 1 doner; destenin bittigini anlamak icin
+// gercek sayi gerekir (katmanda bu hata sayfanin surekli yenilenmesine yol acmisti).
 async function kalan(req, res, kul) {
-  const satirlar = await sorgu(DESTE_SQL, await desteParams(kul, 1));
+  const satirlar = await sorgu(DESTE_SQL, await desteParams(kul, 500));
   return json(res, 200, { ok: true, kalan: satirlar.length });
 }
 
