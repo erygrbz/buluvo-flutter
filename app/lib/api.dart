@@ -54,6 +54,14 @@ class Api {
     return _coz(y);
   }
 
+  static Future<Map<String, dynamic>> put(String yol, Map<String, dynamic> govde) async {
+    final y = await http
+        .put(Uri.parse("$kApiTaban$yol"),
+            headers: _basliklar(govdeVar: true), body: jsonEncode(govde))
+        .timeout(const Duration(seconds: 25));
+    return _coz(y);
+  }
+
   static Future<Map<String, dynamic>> post(String yol, [Map<String, dynamic>? govde]) async {
     final y = await http
         .post(Uri.parse("$kApiTaban$yol"),
@@ -108,4 +116,33 @@ class Api {
   static Future<Map<String, dynamic>> mesajlar(String id) => get("/v1/sohbet/$id/mesajlar");
   static Future<Map<String, dynamic>> mesajGonder(String id, String metin) =>
       post("/v1/sohbet/$id/mesaj", {"metin": metin});
+
+  // --- e-posta kodu ile giris ---
+  static Future<void> kodIste(String eposta) async {
+    await post("/v1/kimlik/kod-iste", {"eposta": eposta});
+  }
+
+  static Future<bool> kodDogrula(String eposta, String kod) async {
+    final d = await post("/v1/kimlik/kod-dogrula", {"eposta": eposta, "kod": kod});
+    await tokenYaz(d["token"] as String);
+    return d["profilVar"] == true;
+  }
+
+  // --- kesfet, profil, guvenlik ---
+  static Future<Map<String, dynamic>> kesfet({int limit = 40}) => get("/v1/kesfet?limit=$limit");
+  static Future<Map<String, dynamic>> profil(String id) => get("/v1/profil/$id");
+  static Future<Map<String, dynamic>> profilGuncelle(Map<String, dynamic> alanlar) =>
+      put("/v1/profil", alanlar);
+  static Future<Map<String, dynamic>> engelle(String hedef) => post("/v1/engelle", {"hedef": hedef});
+  static Future<Map<String, dynamic>> sikayet(String hedef, String sebep, String aciklama) =>
+      post("/v1/sikayet", {"hedef": hedef, "sebep": sebep, "aciklama": aciklama});
+  static Future<Map<String, dynamic>> hesapSil(String sebep) => post("/v1/hesap-sil", {"sebep": sebep});
+
+  // --- bildirim ve jeton ---
+  static Future<Map<String, dynamic>> cihazKaydet(String token, String platform) =>
+      post("/v1/bildirim/cihaz", {"token": token, "platform": platform});
+  static Future<Map<String, dynamic>> cihazSil(String token) =>
+      post("/v1/bildirim/cihaz-sil", {"token": token});
+  static Future<Map<String, dynamic>> okunmamis() => get("/v1/okunmamis");
+  static Future<Map<String, dynamic>> jeton() => get("/v1/jeton");
 }
