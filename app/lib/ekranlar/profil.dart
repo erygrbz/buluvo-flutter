@@ -2,6 +2,9 @@ import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
+import "../bildirim.dart";
+import "profil_duzenle.dart";
+import "jeton.dart";
 
 class ProfilEkrani extends StatefulWidget {
   final VoidCallback cikisYapildi;
@@ -26,23 +29,13 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     try {
       final d = await Api.ben();
       if (!mounted) return;
-      setState(() {
-        _veri = d;
-        _yukleniyor = false;
-        _hata = null;
-      });
+      setState(() { _veri = d; _yukleniyor = false; _hata = null; });
     } on ApiHata catch (h) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        _hata = h.mesaj;
-      });
+      setState(() { _yukleniyor = false; _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        _hata = "Baglanti kurulamadi.";
-      });
+      setState(() { _yukleniyor = false; _hata = "Baglanti kurulamadi."; });
     }
   }
 
@@ -59,8 +52,43 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
       ),
     );
     if (onay != true) return;
+    await Bildirim.oturumKapandi();
     await Api.cikis();
     widget.cikisYapildi();
+  }
+
+  Future<void> _hesabiSil() async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (b) => AlertDialog(
+        title: const Text("Hesabimi sil"),
+        content: const Text(
+            "Hesabin kapatilacak, profilin kimseye gorunmeyecek ve tum sohbetlerin kapanacak. "
+            "Bu islem geri alinamaz. Devam etmek istiyor musun?"),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD1365A)),
+            onPressed: () => Navigator.pop(b, true),
+            child: const Text("Hesabimi sil"),
+          ),
+        ],
+      ),
+    );
+    if (onay != true) return;
+    try {
+      await Api.hesapSil("");
+      await Api.tokenYaz(null);
+      widget.cikisYapildi();
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    }
+  }
+
+  Future<void> _duzenle(Map<String, dynamic> profil) async {
+    final sonuc = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => ProfilDuzenleEkrani(profil: profil)));
+    if (sonuc == true) _getir();
   }
 
   @override
@@ -82,8 +110,9 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     final d = _veri!;
     final profil = (d["profil"] as Map?)?.cast<String, dynamic>() ?? {};
     final fotolar = (d["fotograflar"] as List?) ?? const [];
-    final ilkFoto =
-        fotolar.isNotEmpty ? Api.fotoUrl((fotolar.first as Map)["storage_key"]) : null;
+    final ilkFoto = fotolar.isNotEmpty
+        ? Api.fotoUrl((fotolar.first as Map)["storage_key"])
+        : null;
     final jeton = (d["jeton"] as num?)?.toInt() ?? 0;
 
     return ListView(
@@ -114,22 +143,29 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
             ),
           ),
         const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: blvGecis,
-            borderRadius: BorderRadius.circular(18),
+        InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const JetonEkrani())),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: blvGecis,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(children: [
+              const Icon(Icons.toll, color: Colors.white),
+              const SizedBox(width: 10),
+              const Text("Jeton bakiyen",
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              const Spacer(),
+              Text("$jeton",
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: Colors.white70),
+            ]),
           ),
-          child: Row(children: [
-            const Icon(Icons.toll, color: Colors.white),
-            const SizedBox(width: 10),
-            const Text("Jeton bakiyen",
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-            const Spacer(),
-            Text("$jeton",
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-          ]),
         ),
         const SizedBox(height: 20),
         if ((profil["bio"] ?? "").toString().isNotEmpty) ...[
@@ -141,13 +177,28 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         _bilgi("Fotograf", "${fotolar.length} onayli"),
         _bilgi("Profil doluluk", "%${profil["completeness"] ?? 0}"),
         if (profil["intent"] != null) _bilgi("Niyet", profil["intent"].toString()),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: () => _duzenle(profil),
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text("Profili duzenle"),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        ),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _cikis,
           icon: const Icon(Icons.logout),
           label: const Text("Cikis yap"),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
+        const SizedBox(height: 22),
+        Center(
+          child: TextButton(
+            onPressed: _hesabiSil,
+            child: const Text("Hesabimi sil", style: TextStyle(color: Color(0xFFD1365A))),
+          ),
+        ),
+        const SizedBox(height: 20),
       ],
     );
   }
