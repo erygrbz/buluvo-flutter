@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.env
+.env.*
+ayarlar.json
+.DS_Store
+build/
+.dart_tool/
+.flutter-plugins*
