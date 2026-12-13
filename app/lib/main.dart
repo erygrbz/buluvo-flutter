@@ -1,5 +1,7 @@
+import "dart:async";
 import "package:flutter/material.dart";
 import "api.dart";
+import "bildirim.dart";
 import "tema.dart";
 import "ekranlar/giris.dart";
 import "ekranlar/kabuk.dart";
@@ -7,6 +9,7 @@ import "ekranlar/kabuk.dart";
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.baslat();
+  unawaited(Bildirim.baslat());
   runApp(const BuluvoUygulama());
 }
 
@@ -21,6 +24,7 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
   bool _oturum = Api.oturumVar;
 
   void _oturumDegisti(bool acik) {
+    if (acik) unawaited(Bildirim.oturumAcildi());
     if (mounted) setState(() => _oturum = acik);
   }
 
