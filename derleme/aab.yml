@@ -1,0 +1,138 @@
+# BU DOSYAYI `.github/workflows/aab.yml` ADRESINE KOPYALA.
+# GitHub baglantisinin workflow yazma yetkisi olmadigi icin buraya kondu.
+#
+# Flutter uygulamasini Play icin imzali .aab olarak derler.
+# android/ klasoru depoda tutulmaz; her derlemede `flutter create` ile uretilip
+# paket adi, Firebase dosyasi ve imza anahtari uzerine yazilir.
+#
+# Gerekli depo gizli anahtarlari (Settings -> Secrets and variables -> Actions):
+#   KEYSTORE_B64        buluvo-yeni.keystore dosyasinin base64 hali
+#   KEYSTORE_PASSWORD   anahtar deposu parolasi
+#   KEY_PASSWORD        anahtar parolasi
+#   KEY_ALIAS           my-key-alias
+#   GOOGLE_SERVICES_B64 google-services.json dosyasinin base64 hali
+
+name: Buluvo AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "Surum adi (ornek 3.0.0)"
+        required: false
+        default: "3.0.0"
+      kod:
+        description: "Surum kodu (ornek 1100)"
+        required: false
+        default: "1100"
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android iskeletini uret
+        run: flutter create --platforms=android --org com.buluvo --project-name buluvo .
+
+      - name: Paket adi ve etiket
+        run: |
+          set -e
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' $M
+          # Bildirim izni (Android 13+) ve varsayilan kanal
+          grep -q POST_NOTIFICATIONS $M || sed -i \
+            's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' $M
+          grep -q default_notification_channel_id $M || sed -i \
+            's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' $M
+
+      - name: Firebase yapilandirmasi
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
+        run: |
+          set -e
+          if [ -z "$GS" ]; then echo "GOOGLE_SERVICES_B64 tanimli degil"; exit 1; fi
+          echo "$GS" | base64 -d > android/app/google-services.json
+          sed -i 's|^plugins {|plugins {\n    id "com.google.gms.google-services" version "4.4.2" apply false|' android/settings.gradle.kts || true
+          grep -q google-services android/app/build.gradle.kts || sed -i \
+            's|^plugins {|plugins {\n    id("com.google.gms.google-services")|' android/app/build.gradle.kts
+
+      - name: Imza anahtari
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.KEY_PASSWORD }}
+          KA: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -e
+          if [ -z "$KS" ]; then echo "KEYSTORE_B64 tanimli degil"; exit 1; fi
+          echo "$KS" | base64 -d > android/app/buluvo.keystore
+          cat > android/key.properties <<PROP
+          storePassword=$KSP
+          keyPassword=$KP
+          keyAlias=$KA
+          storeFile=buluvo.keystore
+          PROP
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          if "signingConfigs" not in s:
+              s = s.replace("android {", '''
+val anahtarDosya = rootProject.file("key.properties")
+val anahtar = java.util.Properties()
+if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())
+
+android {
+    signingConfigs {
+        create("yayin") {
+            keyAlias = anahtar.getProperty("keyAlias")
+            keyPassword = anahtar.getProperty("keyPassword")
+            storeFile = file(anahtar.getProperty("storeFile") ?: "buluvo.keystore")
+            storePassword = anahtar.getProperty("storePassword")
+        }
+    }
+'''.strip("\n"), 1)
+              s = s.replace('signingConfig = signingConfigs.getByName("debug")',
+                            'signingConfig = signingConfigs.getByName("yayin")')
+          p.write_text(s)
+          PY
+
+      - name: Bagimliliklar
+        run: flutter pub get
+
+      - name: Analiz
+        run: flutter analyze --no-fatal-infos || true
+
+      - name: AAB uret
+        run: |
+          flutter build appbundle --release \
+            --build-name=${{ github.event.inputs.surum }} \
+            --build-number=${{ github.event.inputs.kod }}
+
+      - name: Imza dogrula
+        run: |
+          set -e
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          ls -la $AAB
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs --min-sdk-version 24 $AAB || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buluvo-${{ github.event.inputs.surum }}-${{ github.event.inputs.kod }}
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
