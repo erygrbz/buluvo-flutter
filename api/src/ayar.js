@@ -4,6 +4,7 @@ const path = require("path");
 
 // Yapilandirma: once ortam degiskenleri, yoksa mevcut uygulamanin ayarlar.json'u.
 // Boylece API, canli sistemle ayni veritabanini hic kopyalamadan kullanir.
+// NOT: ayarlar.json anahtarlari camelCase (playOdeme, siteAdresi); veritabani blogu kucuk harf.
 function dosyadanOku() {
   const adaylar = [
     process.env.BLV_AYAR,
@@ -33,8 +34,8 @@ const ayar = {
   // Oturum cerezi web tarafiyla ayni tabloyu (sessions) kullanir.
   oturumGun: Number(process.env.OTURUM_GUN || 30),
   smtp: dosya.smtp || null,
-  playPaketler: (dosya.playodeme && dosya.playodeme.paketler) || null,
-  siteAdresi: process.env.SITE || dosya.siteadresi || "https://buluvo.com",
+  playPaketler: ((dosya.playOdeme || dosya.playodeme) || {}).paketler || null,
+  siteAdresi: process.env.SITE || dosya.siteAdresi || dosya.siteadresi || "https://buluvo.com",
 };
 
 if (!ayar.db.user || !ayar.db.database) {

@@ -18,11 +18,13 @@ async function durum(req, res, kul) {
     jeton: (c && c.jeton) || 0,
     krediler: c || null,
     hareketler: hareket,
-    paketler: Object.entries(paketler).map(([anahtar, deger]) => ({
-      urun: anahtar,
-      adet: Number(String(anahtar).replace(/\D/g, "")) || null,
-      playId: typeof deger === "string" ? deger : (deger && deger.id) || anahtar,
-    })),
+    // ayarlar.json: { "jeton_1000": 1050 } -> anahtar Play urun kimligi,
+    // deger hesaba yazilacak gercek jeton sayisi (bonus dahil).
+    paketler: Object.entries(paketler).map(([anahtar, deger]) => {
+      const etiket = Number(String(anahtar).replace(/\D/g, "")) || null;
+      const adet = typeof deger === "number" ? deger : etiket;
+      return { playId: anahtar, urun: anahtar, adet, etiket, bonus: adet && etiket ? adet - etiket : 0 };
+    }),
   });
 }
 
