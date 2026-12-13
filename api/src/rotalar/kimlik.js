@@ -1,7 +1,9 @@
 "use strict";
+const crypto = require("crypto");
 const { sorgu, tek } = require("../db");
-const { json, hata, govdeOku, sifreDogrula, sifreUret, yas } = require("../util");
-const { oturumAc, oturumKapat, tokenAl } = require("../oturum");
+const { json, hata, govdeOku, sifreDogrula, sifreUret, yas, uuid } = require("../util");
+const { oturumAc, oturumKapat, tokenAl, istemciIp } = require("../oturum");
+const eposta_ = require("../eposta");
 
 // POST /v1/kimlik/giris  { eposta, sifre }
 async function giris(req, res) {
@@ -67,4 +69,84 @@ async function ben(req, res, kul) {
   });
 }
 
-module.exports = { giris, cikis, ben };
+// --- E-posta kodu ile giris ---
+// Uyelerin cogu sifre yerine e-posta kodu kullaniyor.
+// Kod `otp_codes` tablosunda yalnizca sha256 ozetiyle saklanir.
+
+function kodOzet(kod) {
+  return crypto.createHash("sha256").update(String(kod)).digest("hex");
+}
+
+// POST /v1/kimlik/kod-iste { eposta }
+async function kodIste(req, res) {
+  const g = await govdeOku(req);
+  const e = String(g.eposta || "").trim().toLowerCase();
+  if (!e || !e.includes("@")) return hata(res, 400, "Gecerli bir e-posta yazin.");
+
+  // Hesap sizdirmamak icin kayitli olmayan e-postada da ayni yanit doner.
+  const u = await tek("SELECT id FROM users WHERE email = ? AND deleted_at IS NULL", [e]);
+
+  // Hiz siniri: ayni e-postaya 60 saniyede bir
+  const son = await tek(
+    "SELECT created_at FROM otp_codes WHERE identifier = ? ORDER BY created_at DESC LIMIT 1",
+    [e]
+  );
+  if (son && Date.now() - new Date(son.created_at).getTime() < 60000) {
+    return hata(res, 429, "Yeni kod icin biraz bekleyin.");
+  }
+
+  if (u) {
+    const kod = String(crypto.randomInt(100000, 1000000));
+    await sorgu(
+      `INSERT INTO otp_codes (id, identifier, channel, code_hash, attempts, expires_at, ip, created_at)
+       VALUES (?, ?, 'email', ?, 0, NOW(3) + INTERVAL 10 MINUTE, ?, NOW(3))`,
+      [uuid(), e, kodOzet(kod), istemciIp(req)]
+    );
+    const s = eposta_.kodSablonu(kod);
+    try {
+      await eposta_.gonder(e, s.konu, s.metin, s.html);
+    } catch (hataMesaji) {
+      console.error("[api] kod e-postasi gonderilemedi:", hataMesaji.message);
+      return hata(res, 502, "Kod gonderilemedi, biraz sonra tekrar deneyin.");
+    }
+  }
+  return json(res, 200, { ok: true });
+}
+
+// POST /v1/kimlik/kod-dogrula { eposta, kod }
+async function kodDogrula(req, res) {
+  const g = await govdeOku(req);
+  const e = String(g.eposta || "").trim().toLowerCase();
+  const kod = String(g.kod || "").trim();
+  if (!e || kod.length !== 6) return hata(res, 400, "E-posta ve 6 haneli kod gerekli.");
+
+  const kayit = await tek(
+    `SELECT id, code_hash, attempts FROM otp_codes
+      WHERE identifier = ? AND consumed_at IS NULL AND expires_at > NOW(3)
+      ORDER BY created_at DESC LIMIT 1`,
+    [e]
+  );
+  if (!kayit) return hata(res, 410, "Kodun suresi dolmus. Yeni kod isteyin.");
+  if ((kayit.attempts || 0) >= 5) return hata(res, 429, "Cok fazla deneme. Yeni kod isteyin.");
+
+  if (kayit.code_hash !== kodOzet(kod)) {
+    await sorgu("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?", [kayit.id]);
+    return hata(res, 401, "Kod hatali.");
+  }
+  await sorgu("UPDATE otp_codes SET consumed_at = NOW(3) WHERE id = ?", [kayit.id]);
+
+  const u = await tek(
+    "SELECT id, status FROM users WHERE email = ? AND deleted_at IS NULL", [e]
+  );
+  if (!u) return hata(res, 404, "Bu e-postayla kayitli hesap yok.");
+  if (u.status === "banned" || u.status === "suspended") {
+    return hata(res, 403, "Hesap kullanima kapali.");
+  }
+  await sorgu("UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW(3)) WHERE id = ?", [u.id]);
+
+  const { token, bitis } = await oturumAc(u.id, req);
+  const p = await tek("SELECT user_id FROM profiles WHERE user_id = ?", [u.id]);
+  return json(res, 200, { ok: true, token, bitis, profilVar: !!p });
+}
+
+module.exports = { giris, cikis, ben, kodIste, kodDogrula };
