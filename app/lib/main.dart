@@ -1,0 +1,38 @@
+import "package:flutter/material.dart";
+import "api.dart";
+import "tema.dart";
+import "ekranlar/giris.dart";
+import "ekranlar/kabuk.dart";
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Api.baslat();
+  runApp(const BuluvoUygulama());
+}
+
+class BuluvoUygulama extends StatefulWidget {
+  const BuluvoUygulama({super.key});
+
+  @override
+  State<BuluvoUygulama> createState() => _BuluvoUygulamaDurum();
+}
+
+class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
+  bool _oturum = Api.oturumVar;
+
+  void _oturumDegisti(bool acik) {
+    if (mounted) setState(() => _oturum = acik);
+  }
+
+  @override
+  Widget build(BuildContext baglam) {
+    return MaterialApp(
+      title: "Buluvo",
+      debugShowCheckedModeBanner: false,
+      theme: blvTema(),
+      home: _oturum
+          ? Kabuk(cikisYapildi: () => _oturumDegisti(false))
+          : GirisEkrani(girisYapildi: () => _oturumDegisti(true)),
+    );
+  }
+}
