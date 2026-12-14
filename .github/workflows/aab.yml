@@ -1,18 +1,17 @@
 name: Buluvo AAB
 
-# Iki is:
-#   kontrol  -> gizli anahtar GEREKMEZ. flutter analyze + imzasiz debug APK.
-#               Kod derleniyor mu, onu dogrular. Her push'ta calisir.
-#   yayin    -> imzali .aab uretir. Asagidaki gizli anahtarlari ister:
-#               KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS,
-#               GOOGLE_SERVICES_B64
+# Derleme adimlari derleme/kontrol.sh ve derleme/yayin.sh icinde.
+# Boylece bu dosyaya dokunmadan derleme degistirilebilir.
 #
-# android/ klasoru depoda tutulmaz; her derlemede flutter create ile uretilir.
+#   kontrol -> gizli anahtar GEREKMEZ. analyze + imzasiz debug APK.
+#   yayin   -> imzali .aab. Gerekli gizli anahtarlar:
+#              KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS,
+#              GOOGLE_SERVICES_B64
 
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/aab.yml"]
+    paths: ["app/**", "derleme/**", ".github/workflows/aab.yml"]
   workflow_dispatch:
     inputs:
       surum:
@@ -28,12 +27,9 @@ jobs:
   kontrol:
     name: Kod kontrolu (imzasiz)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -41,19 +37,7 @@ jobs:
         with:
           channel: stable
           cache: true
-
-      - name: Android iskeletini uret
-        run: flutter create --platforms=android --org com.buluvo --project-name buluvo .
-
-      - name: Bagimliliklar
-        run: flutter pub get
-
-      - name: Analiz
-        run: flutter analyze
-
-      - name: Imzasiz debug APK
-        run: flutter build apk --debug
-
+      - run: bash derleme/kontrol.sh
       - uses: actions/upload-artifact@v4
         with:
           name: buluvo-debug-apk
@@ -65,12 +49,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: kontrol
     if: github.event_name == 'workflow_dispatch'
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -78,110 +59,15 @@ jobs:
         with:
           channel: stable
           cache: true
-
-      - name: Gizli anahtarlari denetle
+      - run: bash derleme/yayin.sh
         env:
-          KS: ${{ secrets.KEYSTORE_B64 }}
-          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
-          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
-          KP: ${{ secrets.KEY_PASSWORD }}
-          KA: ${{ secrets.KEY_ALIAS }}
-        run: |
-          eksik=""
-          [ -z "$KS" ]  && eksik="$eksik KEYSTORE_B64"
-          [ -z "$GS" ]  && eksik="$eksik GOOGLE_SERVICES_B64"
-          [ -z "$KSP" ] && eksik="$eksik KEYSTORE_PASSWORD"
-          [ -z "$KP" ]  && eksik="$eksik KEY_PASSWORD"
-          [ -z "$KA" ]  && eksik="$eksik KEY_ALIAS"
-          if [ -n "$eksik" ]; then
-            echo "::error::Eksik depo gizli anahtarlari:$eksik"
-            exit 1
-          fi
-          echo "Tum gizli anahtarlar tanimli."
-
-      - name: Android iskeletini uret
-        run: flutter create --platforms=android --org com.buluvo --project-name buluvo .
-
-      - name: Etiket, bildirim izni ve kanal
-        run: |
-          set -e
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' $M
-          grep -q POST_NOTIFICATIONS $M || sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' $M
-          grep -q default_notification_channel_id $M || sed -i 's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' $M
-          cat $M
-
-      - name: Firebase yapilandirmasi
-        env:
-          GS: ${{ secrets.GOOGLE_SERVICES_B64 }}
-        run: |
-          set -e
-          echo "$GS" | base64 -d > android/app/google-services.json
-          python3 - <<'PY'
-          from pathlib import Path
-          s = Path("android/settings.gradle.kts")
-          t = s.read_text()
-          if "google-services" not in t:
-              t = t.replace('id("com.android.application")',
-                            'id("com.android.application")\n    id("com.google.gms.google-services") version "4.4.2" apply false', 1)
-              s.write_text(t)
-          a = Path("android/app/build.gradle.kts")
-          u = a.read_text()
-          if "google-services" not in u:
-              u = u.replace('id("com.android.application")',
-                            'id("com.android.application")\n    id("com.google.gms.google-services")', 1)
-              a.write_text(u)
-          PY
-
-      - name: Imza anahtari
-        env:
-          KS: ${{ secrets.KEYSTORE_B64 }}
-          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
-          KP: ${{ secrets.KEY_PASSWORD }}
-          KA: ${{ secrets.KEY_ALIAS }}
-        run: |
-          set -e
-          echo "$KS" | base64 -d > android/app/buluvo.keystore
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=buluvo.keystore\n' "$KSP" "$KP" "$KA" > android/key.properties
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle.kts")
-          s = p.read_text()
-          if "signingConfigs" not in s:
-              blok = (
-                  'val anahtarDosya = rootProject.file("key.properties")\n'
-                  'val anahtar = java.util.Properties()\n'
-                  'if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())\n'
-                  '\n'
-                  'android {\n'
-                  '    signingConfigs {\n'
-                  '        create("yayin") {\n'
-                  '            keyAlias = anahtar.getProperty("keyAlias")\n'
-                  '            keyPassword = anahtar.getProperty("keyPassword")\n'
-                  '            storeFile = file(anahtar.getProperty("storeFile") ?: "buluvo.keystore")\n'
-                  '            storePassword = anahtar.getProperty("storePassword")\n'
-                  '        }\n'
-                  '    }\n'
-              )
-              s = s.replace("android {", blok, 1)
-              s = s.replace('signingConfig = signingConfigs.getByName("debug")',
-                            'signingConfig = signingConfigs.getByName("yayin")')
-          p.write_text(s)
-          PY
-
-      - name: Bagimliliklar
-        run: flutter pub get
-
-      - name: AAB uret
-        run: flutter build appbundle --release --build-name=${{ github.event.inputs.surum }} --build-number=${{ github.event.inputs.kod }}
-
-      - name: Imzayi dogrula
-        run: |
-          set -e
-          AAB=build/app/outputs/bundle/release/app-release.aab
-          ls -la $AAB
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs --min-sdk-version 24 $AAB
-
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}
+          SURUM: ${{ github.event.inputs.surum }}
+          KOD: ${{ github.event.inputs.kod }}
       - uses: actions/upload-artifact@v4
         with:
           name: buluvo-aab-${{ github.event.inputs.kod }}
