@@ -18,6 +18,31 @@ fi
 flutter create --platforms=android --org com.buluvo --project-name buluvo .
 rm -rf test
 
+# --- Core library desugaring (flutter_local_notifications gereksinimi) ---
+python3 - <<'PY'
+from pathlib import Path
+
+p = Path("android/app/build.gradle.kts")
+s = p.read_text()
+
+if "isCoreLibraryDesugaringEnabled" not in s:
+    s = s.replace(
+        "compileOptions {",
+        "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+        1
+    )
+
+if "coreLibraryDesugaring" not in s:
+    s = s.replace(
+        "dependencies {",
+        'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+        1
+    )
+
+p.write_text(s)
+print("desugaring OK")
+PY
+
 # --- Manifest: etiket, bildirim izni, varsayilan kanal ---
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"

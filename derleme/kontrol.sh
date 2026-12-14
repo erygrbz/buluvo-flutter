@@ -9,6 +9,33 @@ flutter create --platforms=android --org com.buluvo --project-name buluvo .
 # sinifi arar ve analizi hatayla dusurur. Bizim testimiz degil, siliyoruz.
 rm -rf test
 
+# --- Core library desugaring (flutter_local_notifications gereksinimi) ---
+python3 - <<'PY'
+from pathlib import Path
+
+p = Path("android/app/build.gradle.kts")
+s = p.read_text()
+
+# compileOptions icine isCoreLibraryDesugaringEnabled = true ekle
+if "isCoreLibraryDesugaringEnabled" not in s:
+    s = s.replace(
+        "compileOptions {",
+        "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+        1
+    )
+
+# dependencies icine coreLibraryDesugaring ekle
+if "coreLibraryDesugaring" not in s:
+    s = s.replace(
+        "dependencies {",
+        'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+        1
+    )
+
+p.write_text(s)
+print("desugaring OK")
+PY
+
 flutter pub get
 
 # Info seviyesi uyarilar (ornegin material.dart kullanimdan kaldirma notu)
