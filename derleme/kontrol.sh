@@ -16,7 +16,6 @@ from pathlib import Path
 p = Path("android/app/build.gradle.kts")
 s = p.read_text()
 
-# compileOptions icine isCoreLibraryDesugaringEnabled = true ekle
 if "isCoreLibraryDesugaringEnabled" not in s:
     s = s.replace(
         "compileOptions {",
@@ -24,7 +23,6 @@ if "isCoreLibraryDesugaringEnabled" not in s:
         1
     )
 
-# dependencies icine coreLibraryDesugaring ekle
 if "coreLibraryDesugaring" not in s:
     s = s.replace(
         "dependencies {",
@@ -35,6 +33,18 @@ if "coreLibraryDesugaring" not in s:
 p.write_text(s)
 print("desugaring OK")
 PY
+
+# --- Gradle ag dayanikliligi (Maven 429 hatasi icin) ---
+mkdir -p "$HOME/.gradle"
+cat >> "$HOME/.gradle/gradle.properties" <<'PROP'
+org.gradle.daemon=false
+org.gradle.parallel=true
+org.gradle.jvmargs=-Xmx4g
+systemProp.org.gradle.internal.http.socketTimeout=120000
+systemProp.org.gradle.internal.http.connectionTimeout=60000
+systemProp.org.gradle.internal.http.retryCount=5
+PROP
+echo "gradle retry OK"
 
 flutter pub get
 

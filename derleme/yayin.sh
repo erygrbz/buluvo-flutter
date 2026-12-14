@@ -43,6 +43,18 @@ p.write_text(s)
 print("desugaring OK")
 PY
 
+# --- Gradle ag dayanikliligi (Maven 429 hatasi icin) ---
+mkdir -p "$HOME/.gradle"
+cat >> "$HOME/.gradle/gradle.properties" <<'PROP'
+org.gradle.daemon=false
+org.gradle.parallel=true
+org.gradle.jvmargs=-Xmx4g
+systemProp.org.gradle.internal.http.socketTimeout=120000
+systemProp.org.gradle.internal.http.connectionTimeout=60000
+systemProp.org.gradle.internal.http.retryCount=5
+PROP
+echo "gradle retry OK"
+
 # --- Manifest: etiket, bildirim izni, varsayilan kanal ---
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
