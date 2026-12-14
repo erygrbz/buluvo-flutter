@@ -15,6 +15,9 @@ on:
         required: false
         default: "1100"
 
+permissions:
+  contents: write
+
 jobs:
   kontrol:
     name: Kod kontrolu (imzasiz)
@@ -65,3 +68,13 @@ jobs:
           name: buluvo-aab-${{ github.event.inputs.kod }}
           path: app/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - name: GitHub Release olustur
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ github.event.inputs.surum }}-${{ github.event.inputs.kod }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" \
+            app/build/app/outputs/bundle/release/app-release.aab \
+            --title "Buluvo ${{ github.event.inputs.surum }} (${{ github.event.inputs.kod }})" \
+            --notes "Imzali AAB — Play Console a yuklenmeye hazir."
