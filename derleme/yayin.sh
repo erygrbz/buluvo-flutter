@@ -33,11 +33,12 @@ if "isCoreLibraryDesugaringEnabled" not in s:
     )
 
 if "coreLibraryDesugaring" not in s:
-    s = s.replace(
-        "dependencies {",
-        'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
-        1
-    )
+    idx = s.rfind("dependencies {")
+    if idx >= 0:
+        insert_at = idx + len("dependencies {")
+        s = s[:insert_at] + '\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + s[insert_at:]
+    else:
+        s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
 
 p.write_text(s)
 print("desugaring OK")
