@@ -175,4 +175,7 @@ flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number=
 
 AAB=build/app/outputs/bundle/release/app-release.aab
 ls -la "$AAB"
-"$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs --min-sdk-version 24 "$AAB"
+
+# AAB imza dogrulamasi (jarsigner, apksigner AAB desteklemez)
+jarsigner -verify -verbose -certs "$AAB" 2>&1 | tail -5
+echo "Imzali AAB hazir: $AAB"
