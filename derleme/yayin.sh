@@ -67,19 +67,31 @@ grep -q default_notification_channel_id "$M" || sed -i \
 # --- Firebase ---
 echo "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
 python3 - <<'PY'
+import re
 from pathlib import Path
+
+# settings.gradle.kts: google-services eklentisini ekle
+# DIKKAT: id("com.android.application") version "X.Y.Z" apply false seklinde
+# tum satiri koruyarak altina ekle (eski replace version'u kopariyordu)
 s = Path("android/settings.gradle.kts")
 t = s.read_text()
 if "google-services" not in t:
-    t = t.replace('id("com.android.application")',
-                  'id("com.android.application")\n    id("com.google.gms.google-services") version "4.4.2" apply false', 1)
+    t = re.sub(
+        r'(id\("com\.android\.application"\)[^\n]*)',
+        r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false',
+        t, count=1
+    )
     s.write_text(t)
+    print("settings.gradle.kts: google-services eklendi")
+
+# app/build.gradle.kts: google-services eklentisini ekle
 a = Path("android/app/build.gradle.kts")
 u = a.read_text()
 if "google-services" not in u:
     u = u.replace('id("com.android.application")',
                   'id("com.android.application")\n    id("com.google.gms.google-services")', 1)
     a.write_text(u)
+    print("build.gradle.kts: google-services eklendi")
 PY
 
 # --- Imza ---
