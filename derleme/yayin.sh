@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Imzali .aab uretir. Gereken ortam degiskenleri (is akisindan gelir):
+#   KEYSTORE_B64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS GOOGLE_SERVICES_B64
+#   SURUM KOD
+set -euo pipefail
+cd "$(dirname "$0")/../app"
+
+eksik=""
+for d in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS GOOGLE_SERVICES_B64; do
+  [ -z "${!d:-}" ] && eksik="$eksik $d"
+done
+if [ -n "$eksik" ]; then
+  echo "::error::Eksik depo gizli anahtarlari:$eksik"
+  echo "GitHub -> Settings -> Secrets and variables -> Actions altindan ekleyin."
+  exit 1
+fi
+
+flutter create --platforms=android --org com.buluvo --project-name buluvo .
+rm -rf test
+
+# --- Manifest: etiket, bildirim izni, varsayilan kanal ---
+M=android/app/src/main/AndroidManifest.xml
+sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
+grep -q POST_NOTIFICATIONS "$M" || sed -i \
+  's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$M"
+grep -q default_notification_channel_id "$M" || sed -i \
+  's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' "$M"
+
+# --- Firebase ---
+echo "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
+python3 - <<'PY'
+from pathlib import Path
+s = Path("android/settings.gradle.kts")
+t = s.read_text()
+if "google-services" not in t:
+    t = t.replace('id("com.android.application")',
+                  'id("com.android.application")\n    id("com.google.gms.google-services") version "4.4.2" apply false', 1)
+    s.write_text(t)
+a = Path("android/app/build.gradle.kts")
+u = a.read_text()
+if "google-services" not in u:
+    u = u.replace('id("com.android.application")',
+                  'id("com.android.application")\n    id("com.google.gms.google-services")', 1)
+    a.write_text(u)
+PY
+
+# --- Imza ---
+echo "$KEYSTORE_B64" | base64 -d > android/app/buluvo.keystore
+printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=buluvo.keystore\n' \
+  "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+python3 - <<'PY'
+from pathlib import Path
+p = Path("android/app/build.gradle.kts")
+s = p.read_text()
+if "signingConfigs" not in s:
+    blok = (
+        'val anahtarDosya = rootProject.file("key.properties")\n'
+        'val anahtar = java.util.Properties()\n'
+        'if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())\n'
+        '\n'
+        'android {\n'
+        '    signingConfigs {\n'
+        '        create("yayin") {\n'
+        '            keyAlias = anahtar.getProperty("keyAlias")\n'
+        '            keyPassword = anahtar.getProperty("keyPassword")\n'
+        '            storeFile = file(anahtar.getProperty("storeFile") ?: "buluvo.keystore")\n'
+        '            storePassword = anahtar.getProperty("storePassword")\n'
+        '        }\n'
+        '    }\n'
+    )
+    s = s.replace("android {", blok, 1)
+    s = s.replace('signingConfig = signingConfigs.getByName("debug")',
+                  'signingConfig = signingConfigs.getByName("yayin")')
+    p.write_text(s)
+PY
+
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number="${KOD:-1100}"
+
+AAB=build/app/outputs/bundle/release/app-release.aab
+ls -la "$AAB"
+"$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs --min-sdk-version 24 "$AAB"
