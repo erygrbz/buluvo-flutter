@@ -18,6 +18,53 @@ fi
 flutter create --platforms=android --org com.buluvo --project-name buluvo .
 rm -rf test
 
+# --- Paket adini com.buluvo.app olarak duzelt (google-services.json uyumu) ---
+# flutter create com.buluvo.buluvo uretir, Play'deki gercek paket adi com.buluvo.app
+python3 - <<'PY'
+from pathlib import Path
+import re
+
+# build.gradle.kts: namespace ve applicationId
+bg = Path("android/app/build.gradle.kts")
+s = bg.read_text()
+s = s.replace('namespace = "com.buluvo.buluvo"', 'namespace = "com.buluvo.app"')
+s = s.replace('applicationId = "com.buluvo.buluvo"', 'applicationId = "com.buluvo.app"')
+bg.write_text(s)
+print("build.gradle.kts: com.buluvo.app")
+
+# MainActivity.kt: paket adi
+for mk in Path("android/app/src").rglob("MainActivity.kt"):
+    t = mk.read_text()
+    if "com.buluvo.buluvo" in t:
+        mk.write_text(t.replace("com.buluvo.buluvo", "com.buluvo.app"))
+        print(f"MainActivity.kt: com.buluvo.app ({mk})")
+
+# AndroidManifest.xml dosyalari
+for mf in Path("android/app/src").rglob("AndroidManifest.xml"):
+    t = mf.read_text()
+    if "com.buluvo.buluvo" in t:
+        mf.write_text(t.replace("com.buluvo.buluvo", "com.buluvo.app"))
+        print(f"AndroidManifest: com.buluvo.app ({mf})")
+
+# Kotlin dizin yapisini tasi
+import shutil, os
+for variant in ["main", "debug", "profile"]:
+    old = Path(f"android/app/src/{variant}/kotlin/com/buluvo/buluvo")
+    new = Path(f"android/app/src/{variant}/kotlin/com/buluvo/app")
+    if old.is_dir() and not new.is_dir():
+        new.mkdir(parents=True, exist_ok=True)
+        for f in old.iterdir():
+            shutil.move(str(f), str(new / f.name))
+        # temizle
+        try:
+            old.rmdir()
+        except:
+            pass
+        print(f"kotlin dizin: {variant} -> com/buluvo/app")
+
+print("paket adi duzeltme tamam")
+PY
+
 # --- Core library desugaring (flutter_local_notifications gereksinimi) ---
 python3 - <<'PY'
 from pathlib import Path
@@ -71,8 +118,6 @@ import re
 from pathlib import Path
 
 # settings.gradle.kts: google-services eklentisini ekle
-# DIKKAT: id("com.android.application") version "X.Y.Z" apply false seklinde
-# tum satiri koruyarak altina ekle (eski replace version'u kopariyordu)
 s = Path("android/settings.gradle.kts")
 t = s.read_text()
 if "google-services" not in t:
