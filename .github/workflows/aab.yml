@@ -1,13 +1,5 @@
 name: Buluvo AAB
 
-# Derleme adimlari derleme/kontrol.sh ve derleme/yayin.sh icinde.
-# Boylece bu dosyaya dokunmadan derleme degistirilebilir.
-#
-#   kontrol -> gizli anahtar GEREKMEZ. analyze + imzasiz debug APK.
-#   yayin   -> imzali .aab. Gerekli gizli anahtarlar:
-#              KEYSTORE_B64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS,
-#              GOOGLE_SERVICES_B64
-
 on:
   push:
     branches: [main]
@@ -32,7 +24,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -54,7 +46,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
