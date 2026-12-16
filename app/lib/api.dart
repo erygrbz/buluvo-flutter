@@ -128,6 +128,34 @@ class Api {
     return d["profilVar"] == true;
   }
 
+  // --- yeni uyelik ---
+  static Future<void> kayitKodIste(String eposta) async {
+    await post("/v1/kayit/kod-iste", {"eposta": eposta});
+  }
+
+  static Future<void> kayitTamamla({
+    required String eposta,
+    required String kod,
+    required String ad,
+    required int dogumYili,
+    required String cinsiyet,
+    required String aranan,
+    required String sehir,
+    String? ilce,
+  }) async {
+    final d = await post("/v1/kayit/tamamla", {
+      "eposta": eposta,
+      "kod": kod,
+      "ad": ad,
+      "dogumYili": dogumYili,
+      "cinsiyet": cinsiyet,
+      "aranan": aranan,
+      "sehir": sehir,
+      if (ilce != null && ilce.isNotEmpty) "ilce": ilce,
+    });
+    await tokenYaz(d["token"] as String);
+  }
+
   // --- kesfet, profil, guvenlik ---
   static Future<Map<String, dynamic>> kesfet({int limit = 40}) => get("/v1/kesfet?limit=$limit");
   static Future<Map<String, dynamic>> profil(String id) => get("/v1/profil/$id");
@@ -145,4 +173,16 @@ class Api {
       post("/v1/bildirim/cihaz-sil", {"token": token});
   static Future<Map<String, dynamic>> okunmamis() => get("/v1/okunmamis");
   static Future<Map<String, dynamic>> jeton() => get("/v1/jeton");
+
+  /// Play Store satin almasini sunucuda dogrular ve jetonu hesaba yazar.
+  static Future<Map<String, dynamic>> jetonSatinalma({
+    required String urun,
+    required String token,
+    String? siparis,
+  }) =>
+      post("/v1/jeton/satinalma", {
+        "urun": urun,
+        "token": token,
+        if (siparis != null) "siparis": siparis,
+      });
 }
