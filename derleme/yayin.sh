@@ -55,7 +55,7 @@ for variant in ["main", "debug", "profile"]:
 print("paket adi duzeltme tamam")
 PY
 
-# --- Core library desugaring ---
+# --- Core library desugaring (DUZELTILMIS v4 - dependencies blogu yoksa olustur) ---
 python3 - <<'PY'
 from pathlib import Path
 p = Path("android/app/build.gradle.kts")
@@ -63,13 +63,27 @@ s = p.read_text()
 if "isCoreLibraryDesugaringEnabled" not in s:
     s = s.replace("compileOptions {",
         "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+    print("desugaring flag eklendi")
+
 if "coreLibraryDesugaring" not in s:
     idx = s.rfind("dependencies {")
     if idx >= 0:
         insert_at = idx + len("dependencies {")
         s = s[:insert_at] + '\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + s[insert_at:]
+        print("desugaring dep: mevcut dependencies bloguna eklendi")
+    else:
+        # Yeni Flutter template'inde dependencies blogu yok — olustur
+        s += '\n\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+        print("desugaring dep: yeni dependencies blogu olusturuldu")
+
+# Dogrulama
+if "coreLibraryDesugaring" in s and "isCoreLibraryDesugaringEnabled" in s:
+    print("desugaring OK — flag + dependency tamam")
+else:
+    print("HATA: desugaring eksik!")
+    import sys; sys.exit(1)
+
 p.write_text(s)
-print("desugaring OK")
 PY
 
 # --- Gradle ag dayanikliligi ---
@@ -209,22 +223,26 @@ p.write_text(s)
 
 # DOGRULAMA
 final = p.read_text()
-print("\n=== build.gradle.kts SONRASI (ilk 60 satir) ===")
-for i, line in enumerate(final.splitlines()[:60], 1):
+print("\n=== build.gradle.kts SONRASI (ilk 70 satir) ===")
+for i, line in enumerate(final.splitlines()[:70], 1):
     print(f"{i:3}: {line}")
 print("=== ===")
 
 has_import = "import java.util.Properties" in final
 has_def = 'create("yayin")' in final
 has_ref = 'signingConfigs.getByName("yayin")' in final
+has_desugar_dep = 'coreLibraryDesugaring(' in final
+has_desugar_flag = 'isCoreLibraryDesugaringEnabled' in final
 print(f"\nimport Properties: {'OK' if has_import else 'EKSIK'}")
 print(f"Tanim blogu (create yayin): {'OK' if has_def else 'EKSIK'}")
 print(f"Referans (getByName yayin): {'OK' if has_ref else 'EKSIK'}")
+print(f"Desugaring flag: {'OK' if has_desugar_flag else 'EKSIK'}")
+print(f"Desugaring dependency: {'OK' if has_desugar_dep else 'EKSIK'}")
 
-if has_import and has_def and has_ref:
-    print("DOGRULAMA OK: yayin signingConfig tam")
+if has_import and has_def and has_ref and has_desugar_dep and has_desugar_flag:
+    print("DOGRULAMA OK: yayin signingConfig + desugaring tam")
 else:
-    print("HATA: yayin signingConfig eksik! Derleme basarisiz olacak.")
+    print("HATA: yapilandirma eksik! Derleme basarisiz olacak.")
     import sys; sys.exit(1)
 PY
 
