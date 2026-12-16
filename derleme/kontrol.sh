@@ -121,7 +121,25 @@ Path("android/app/google-services.json").write_text(json.dumps(gs))
 print("firebase stub OK")
 PY
 
+
+# Maven Central/Gradle plugin portal zaman zaman 429 (Too Many Requests)
+# donuyor; bu ag kaynakli gecici hata derlemeyi dusurmesin diye yeniden denenir.
+derle() {
+  local deneme=1 ust=4 bekle=30
+  while true; do
+    if "$@"; then return 0; fi
+    if [ "$deneme" -ge "$ust" ]; then
+      echo "Derleme $ust denemede de basarisiz oldu."
+      return 1
+    fi
+    echo "Derleme basarisiz (deneme $deneme/$ust). ${bekle}sn bekleyip yeniden denenecek..."
+    sleep "$bekle"
+    deneme=$((deneme + 1))
+    bekle=$((bekle * 2))
+  done
+}
+
 flutter pub get
 flutter analyze --no-fatal-infos
-flutter build apk --debug
+derle flutter build apk --debug
 ls -la build/app/outputs/flutter-apk/app-debug.apk
