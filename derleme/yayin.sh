@@ -96,6 +96,34 @@ systemProp.org.gradle.internal.http.socketTimeout=120000
 systemProp.org.gradle.internal.http.connectionTimeout=60000
 systemProp.org.gradle.internal.http.retryCount=5
 PROP
+
+# Maven Central'in GitHub Actions IP'lerine uyguladigi 429 limitini asmak icin
+# Google'in resmi Maven Central aynasi tum depo listelerinin basina eklenir.
+mkdir -p "$HOME/.gradle"
+cat > "$HOME/.gradle/init.gradle" <<'INIT'
+def ayna = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+settingsEvaluated { settings ->
+  settings.pluginManagement.repositories {
+    maven { url ayna }
+    google()
+    gradlePluginPortal()
+    mavenCentral()
+  }
+}
+
+allprojects {
+  buildscript {
+    repositories {
+      maven { url ayna }
+    }
+  }
+  repositories {
+    maven { url ayna }
+  }
+}
+INIT
+echo "maven aynasi OK"
 echo "gradle retry OK"
 
 # --- Manifest ---
@@ -278,5 +306,12 @@ if [ -s /tmp/aab-cert.rsa ]; then
 else
   echo "UYARI: RSA sertifikasi cikarilam adi, elle kontrol edin."
 fi
+
+# --- Demo icin imzali APK (telefona dogrudan kurulabilir) ---
+echo "--- Demo APK ---"
+derle flutter build apk --release --split-per-abi \
+  --build-name="${SURUM:-3.0.0}" --build-number="${KOD:-1100}" || true
+APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+[ -f "$APK" ] && ls -la "$APK" || echo "Demo APK uretilemedi (AAB etkilenmez)."
 
 echo "Imzali AAB hazir: $AAB"
