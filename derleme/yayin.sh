@@ -117,7 +117,7 @@ if "google-services" not in u:
     print("build.gradle.kts: google-services eklendi")
 PY
 
-# --- Imza (DUZELTILMIS) ---
+# --- Imza (DUZELTILMIS v2) ---
 echo "$KEYSTORE_B64" | base64 -d > android/app/buluvo.keystore
 printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=buluvo.keystore\n' \
   "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
@@ -134,25 +134,39 @@ from pathlib import Path
 p = Path("android/app/build.gradle.kts")
 s = p.read_text()
 
-# 1) signingConfigs blogu ekle (henuz yoksa)
-if "signingConfigs" not in s:
-    # Blok: key.properties oku + signingConfigs tanimla
-    imza_blok = '''
-val anahtarDosya = rootProject.file("key.properties")
+print("=== build.gradle.kts ONCESI (ilk 60 satir) ===")
+for i, line in enumerate(s.splitlines()[:60], 1):
+    print(f"{i:3}: {line}")
+print("=== ===")
+
+# 1) signingConfigs TANIM BLOGU ekle (henuz yoksa)
+#    NOT: Flutter template dosyasinda signingConfigs.getByName("debug") gibi
+#    REFERANSLAR zaten var, bu yuzden sadece "signingConfigs" kelimesini
+#    aramak yanlis sonuc verir. Asil tanim blogu olan create("yayin")
+#    var mi diye bakiyoruz.
+if 'create("yayin")' not in s:
+    # key.properties okuma kodu
+    imza_blok = '''val anahtarDosya = rootProject.file("key.properties")
 val anahtar = java.util.Properties()
 if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())
 
 '''
-    # android { in basina signingConfigs ekle
-    s = s.replace("android {", imza_blok + "android {\n    signingConfigs {\n        create(\"yayin\") {\n            keyAlias = anahtar.getProperty(\"keyAlias\")\n            keyPassword = anahtar.getProperty(\"keyPassword\")\n            storeFile = file(anahtar.getProperty(\"storeFile\") ?: \"buluvo.keystore\")\n            storePassword = anahtar.getProperty(\"storePassword\")\n        }\n    }", 1)
-    print("signingConfigs blogu eklendi")
+    # signingConfigs blogu android { in hemen icine
+    signing_block = """    signingConfigs {
+        create("yayin") {
+            keyAlias = anahtar.getProperty("keyAlias")
+            keyPassword = anahtar.getProperty("keyPassword")
+            storeFile = file(anahtar.getProperty("storeFile") ?: "buluvo.keystore")
+            storePassword = anahtar.getProperty("storePassword")
+        }
+    }"""
+    # android { satirini bul ve hemen altina signingConfigs ekle
+    s = s.replace("android {", imza_blok + "android {\n" + signing_block, 1)
+    print("signingConfigs TANIM blogu eklendi")
+else:
+    print("signingConfigs tanim blogu zaten var, atliyor")
 
 # 2) Release buildType'da signingConfig'i degistir
-#    Farkli Flutter surumleri farkli soz dizimi kullanir:
-#    - signingConfig = signingConfigs.getByName("debug")
-#    - signingConfig = signingConfigs["debug"]
-#    - signingConfig = signingConfigs.debug
-#    Hepsini yakala ve "yayin" ile degistir
 patterns = [
     (r'signingConfig\s*=\s*signingConfigs\s*\.\s*getByName\s*\(\s*"debug"\s*\)',
      'signingConfig = signingConfigs.getByName("yayin")'),
@@ -166,14 +180,12 @@ replaced = False
 for pat, repl in patterns:
     if re.search(pat, s):
         s = re.sub(pat, repl, s)
-        print(f"signingConfig degistirildi: {pat[:40]}...")
+        print(f"signingConfig degistirildi: {pat[:50]}...")
         replaced = True
         break
 
-# 3) Hicbiri yoksa, release blogunun icine signingConfig satirini ekle
+# 3) Hicbir pattern eslesmezse, release bloguna signingConfig ekle
 if not replaced:
-    # buildTypes { ... release { ... } } icerisine ekle
-    # release blogunu bul ve signingConfig ekle
     m = re.search(r'(release\s*\{[^}]*)', s)
     if m:
         release_block = m.group(1)
@@ -184,7 +196,6 @@ if not replaced:
         else:
             print("UYARI: release blogunda zaten signingConfig var ama degistiremedim!")
     else:
-        # release blogu da yoksa, buildTypes icine release ekle
         bt_match = re.search(r'(buildTypes\s*\{)', s)
         if bt_match:
             s = s.replace(bt_match.group(1),
@@ -195,13 +206,22 @@ if not replaced:
 
 p.write_text(s)
 
-# DOGRULAMA: son halini kontrol et
+# DOGRULAMA
 final = p.read_text()
-if 'signingConfigs.getByName("yayin")' in final:
-    print("DOGRULAMA OK: yayin signingConfig aktif")
+print("\n=== build.gradle.kts SONRASI (ilk 60 satir) ===")
+for i, line in enumerate(final.splitlines()[:60], 1):
+    print(f"{i:3}: {line}")
+print("=== ===")
+
+has_def = 'create("yayin")' in final
+has_ref = 'signingConfigs.getByName("yayin")' in final
+print(f"\nTanim blogu (create yayin): {'OK' if has_def else 'EKSIK'}")
+print(f"Referans (getByName yayin): {'OK' if has_ref else 'EKSIK'}")
+
+if has_def and has_ref:
+    print("DOGRULAMA OK: yayin signingConfig tam")
 else:
-    print("HATA: yayin signingConfig bulunamadi! Derleme debug ile imzalanacak!")
-    # Hata ile cik ki CI kirmizilansin
+    print("HATA: yayin signingConfig eksik! Derleme basarisiz olacak.")
     import sys; sys.exit(1)
 PY
 
@@ -212,7 +232,7 @@ flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number=
 AAB=build/app/outputs/bundle/release/app-release.aab
 ls -la "$AAB"
 
-# AAB imza dogrulamasi - debug key ile imzalanmis mi kontrol et
+# AAB imza dogrulamasi
 echo "--- AAB imza kontrolu ---"
 unzip -p "$AAB" META-INF/ANDROIDD.RSA > /tmp/aab-cert.rsa 2>/dev/null || \
 unzip -p "$AAB" META-INF/*.RSA > /tmp/aab-cert.rsa 2>/dev/null || true
