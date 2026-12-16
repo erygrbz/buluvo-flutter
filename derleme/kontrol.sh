@@ -81,6 +81,34 @@ systemProp.org.gradle.internal.http.connectionTimeout=60000
 systemProp.org.gradle.internal.http.retryCount=5
 PROP
 
+# Maven Central'in GitHub Actions IP'lerine uyguladigi 429 limitini asmak icin
+# Google'in resmi Maven Central aynasi tum depo listelerinin basina eklenir.
+mkdir -p "$HOME/.gradle"
+cat > "$HOME/.gradle/init.gradle" <<'INIT'
+def ayna = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+settingsEvaluated { settings ->
+  settings.pluginManagement.repositories {
+    maven { url ayna }
+    google()
+    gradlePluginPortal()
+    mavenCentral()
+  }
+}
+
+allprojects {
+  buildscript {
+    repositories {
+      maven { url ayna }
+    }
+  }
+  repositories {
+    maven { url ayna }
+  }
+}
+INIT
+echo "maven aynasi OK"
+
 # --- Manifest ---
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
