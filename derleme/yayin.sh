@@ -19,12 +19,10 @@ flutter create --platforms=android --org com.buluvo --project-name buluvo .
 rm -rf test
 
 # --- Paket adini com.buluvo.app olarak duzelt (google-services.json uyumu) ---
-# flutter create com.buluvo.buluvo uretir, Play'deki gercek paket adi com.buluvo.app
 python3 - <<'PY'
 from pathlib import Path
-import re
+import re, shutil
 
-# build.gradle.kts: namespace ve applicationId
 bg = Path("android/app/build.gradle.kts")
 s = bg.read_text()
 s = s.replace('namespace = "com.buluvo.buluvo"', 'namespace = "com.buluvo.app"')
@@ -32,22 +30,18 @@ s = s.replace('applicationId = "com.buluvo.buluvo"', 'applicationId = "com.buluv
 bg.write_text(s)
 print("build.gradle.kts: com.buluvo.app")
 
-# MainActivity.kt: paket adi
 for mk in Path("android/app/src").rglob("MainActivity.kt"):
     t = mk.read_text()
     if "com.buluvo.buluvo" in t:
         mk.write_text(t.replace("com.buluvo.buluvo", "com.buluvo.app"))
         print(f"MainActivity.kt: com.buluvo.app ({mk})")
 
-# AndroidManifest.xml dosyalari
 for mf in Path("android/app/src").rglob("AndroidManifest.xml"):
     t = mf.read_text()
     if "com.buluvo.buluvo" in t:
         mf.write_text(t.replace("com.buluvo.buluvo", "com.buluvo.app"))
         print(f"AndroidManifest: com.buluvo.app ({mf})")
 
-# Kotlin dizin yapisini tasi
-import shutil, os
 for variant in ["main", "debug", "profile"]:
     old = Path(f"android/app/src/{variant}/kotlin/com/buluvo/buluvo")
     new = Path(f"android/app/src/{variant}/kotlin/com/buluvo/app")
@@ -55,43 +49,30 @@ for variant in ["main", "debug", "profile"]:
         new.mkdir(parents=True, exist_ok=True)
         for f in old.iterdir():
             shutil.move(str(f), str(new / f.name))
-        # temizle
-        try:
-            old.rmdir()
-        except:
-            pass
+        try: old.rmdir()
+        except: pass
         print(f"kotlin dizin: {variant} -> com/buluvo/app")
-
 print("paket adi duzeltme tamam")
 PY
 
-# --- Core library desugaring (flutter_local_notifications gereksinimi) ---
+# --- Core library desugaring ---
 python3 - <<'PY'
 from pathlib import Path
-
 p = Path("android/app/build.gradle.kts")
 s = p.read_text()
-
 if "isCoreLibraryDesugaringEnabled" not in s:
-    s = s.replace(
-        "compileOptions {",
-        "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
-        1
-    )
-
+    s = s.replace("compileOptions {",
+        "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
 if "coreLibraryDesugaring" not in s:
     idx = s.rfind("dependencies {")
     if idx >= 0:
         insert_at = idx + len("dependencies {")
         s = s[:insert_at] + '\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + s[insert_at:]
-    else:
-        s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
-
 p.write_text(s)
 print("desugaring OK")
 PY
 
-# --- Gradle ag dayanikliligi (Maven 429 hatasi icin) ---
+# --- Gradle ag dayanikliligi ---
 mkdir -p "$HOME/.gradle"
 cat >> "$HOME/.gradle/gradle.properties" <<'PROP'
 org.gradle.daemon=false
@@ -103,7 +84,7 @@ systemProp.org.gradle.internal.http.retryCount=5
 PROP
 echo "gradle retry OK"
 
-# --- Manifest: etiket, bildirim izni, varsayilan kanal ---
+# --- Manifest ---
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
 grep -q POST_NOTIFICATIONS "$M" || sed -i \
@@ -117,19 +98,16 @@ python3 - <<'PY'
 import re
 from pathlib import Path
 
-# settings.gradle.kts: google-services eklentisini ekle
 s = Path("android/settings.gradle.kts")
 t = s.read_text()
 if "google-services" not in t:
     t = re.sub(
         r'(id\("com\.android\.application"\)[^\n]*)',
         r'\1\n    id("com.google.gms.google-services") version "4.4.2" apply false',
-        t, count=1
-    )
+        t, count=1)
     s.write_text(t)
     print("settings.gradle.kts: google-services eklendi")
 
-# app/build.gradle.kts: google-services eklentisini ekle
 a = Path("android/app/build.gradle.kts")
 u = a.read_text()
 if "google-services" not in u:
@@ -139,34 +117,92 @@ if "google-services" not in u:
     print("build.gradle.kts: google-services eklendi")
 PY
 
-# --- Imza ---
+# --- Imza (DUZELTILMIS) ---
 echo "$KEYSTORE_B64" | base64 -d > android/app/buluvo.keystore
 printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=buluvo.keystore\n' \
   "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+
+# Keystore icerik dogrulamasi
+echo "--- Keystore dogrulama ---"
+keytool -list -keystore android/app/buluvo.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" 2>&1 | head -5
+echo "--- ---"
+
 python3 - <<'PY'
+import re
 from pathlib import Path
+
 p = Path("android/app/build.gradle.kts")
 s = p.read_text()
+
+# 1) signingConfigs blogu ekle (henuz yoksa)
 if "signingConfigs" not in s:
-    blok = (
-        'val anahtarDosya = rootProject.file("key.properties")\n'
-        'val anahtar = java.util.Properties()\n'
-        'if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())\n'
-        '\n'
-        'android {\n'
-        '    signingConfigs {\n'
-        '        create("yayin") {\n'
-        '            keyAlias = anahtar.getProperty("keyAlias")\n'
-        '            keyPassword = anahtar.getProperty("keyPassword")\n'
-        '            storeFile = file(anahtar.getProperty("storeFile") ?: "buluvo.keystore")\n'
-        '            storePassword = anahtar.getProperty("storePassword")\n'
-        '        }\n'
-        '    }\n'
-    )
-    s = s.replace("android {", blok, 1)
-    s = s.replace('signingConfig = signingConfigs.getByName("debug")',
-                  'signingConfig = signingConfigs.getByName("yayin")')
-    p.write_text(s)
+    # Blok: key.properties oku + signingConfigs tanimla
+    imza_blok = '''
+val anahtarDosya = rootProject.file("key.properties")
+val anahtar = java.util.Properties()
+if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())
+
+'''
+    # android { in basina signingConfigs ekle
+    s = s.replace("android {", imza_blok + "android {\n    signingConfigs {\n        create(\"yayin\") {\n            keyAlias = anahtar.getProperty(\"keyAlias\")\n            keyPassword = anahtar.getProperty(\"keyPassword\")\n            storeFile = file(anahtar.getProperty(\"storeFile\") ?: \"buluvo.keystore\")\n            storePassword = anahtar.getProperty(\"storePassword\")\n        }\n    }", 1)
+    print("signingConfigs blogu eklendi")
+
+# 2) Release buildType'da signingConfig'i degistir
+#    Farkli Flutter surumleri farkli soz dizimi kullanir:
+#    - signingConfig = signingConfigs.getByName("debug")
+#    - signingConfig = signingConfigs["debug"]
+#    - signingConfig = signingConfigs.debug
+#    Hepsini yakala ve "yayin" ile degistir
+patterns = [
+    (r'signingConfig\s*=\s*signingConfigs\s*\.\s*getByName\s*\(\s*"debug"\s*\)',
+     'signingConfig = signingConfigs.getByName("yayin")'),
+    (r'signingConfig\s*=\s*signingConfigs\s*\[\s*"debug"\s*\]',
+     'signingConfig = signingConfigs.getByName("yayin")'),
+    (r'signingConfig\s*=\s*signingConfigs\s*\.\s*debug\b',
+     'signingConfig = signingConfigs.getByName("yayin")'),
+]
+
+replaced = False
+for pat, repl in patterns:
+    if re.search(pat, s):
+        s = re.sub(pat, repl, s)
+        print(f"signingConfig degistirildi: {pat[:40]}...")
+        replaced = True
+        break
+
+# 3) Hicbiri yoksa, release blogunun icine signingConfig satirini ekle
+if not replaced:
+    # buildTypes { ... release { ... } } icerisine ekle
+    # release blogunu bul ve signingConfig ekle
+    m = re.search(r'(release\s*\{[^}]*)', s)
+    if m:
+        release_block = m.group(1)
+        if 'signingConfig' not in release_block:
+            new_release = release_block + '\n            signingConfig = signingConfigs.getByName("yayin")'
+            s = s.replace(release_block, new_release, 1)
+            print("signingConfig release bloguna eklendi (yeni satir)")
+        else:
+            print("UYARI: release blogunda zaten signingConfig var ama degistiremedim!")
+    else:
+        # release blogu da yoksa, buildTypes icine release ekle
+        bt_match = re.search(r'(buildTypes\s*\{)', s)
+        if bt_match:
+            s = s.replace(bt_match.group(1),
+                bt_match.group(1) + '\n        release {\n            signingConfig = signingConfigs.getByName("yayin")\n        }', 1)
+            print("release buildType + signingConfig eklendi")
+        else:
+            print("HATA: buildTypes blogu bulunamadi!")
+
+p.write_text(s)
+
+# DOGRULAMA: son halini kontrol et
+final = p.read_text()
+if 'signingConfigs.getByName("yayin")' in final:
+    print("DOGRULAMA OK: yayin signingConfig aktif")
+else:
+    print("HATA: yayin signingConfig bulunamadi! Derleme debug ile imzalanacak!")
+    # Hata ile cik ki CI kirmizilansin
+    import sys; sys.exit(1)
 PY
 
 flutter pub get
@@ -176,6 +212,21 @@ flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number=
 AAB=build/app/outputs/bundle/release/app-release.aab
 ls -la "$AAB"
 
-# AAB imza dogrulamasi (jarsigner, apksigner AAB desteklemez)
-jarsigner -verify -verbose -certs "$AAB" 2>&1 | tail -5
+# AAB imza dogrulamasi - debug key ile imzalanmis mi kontrol et
+echo "--- AAB imza kontrolu ---"
+unzip -p "$AAB" META-INF/ANDROIDD.RSA > /tmp/aab-cert.rsa 2>/dev/null || \
+unzip -p "$AAB" META-INF/*.RSA > /tmp/aab-cert.rsa 2>/dev/null || true
+
+if [ -s /tmp/aab-cert.rsa ]; then
+  CERT_CN=$(keytool -printcert -file /tmp/aab-cert.rsa 2>/dev/null | grep "Owner:" | head -1)
+  echo "Sertifika: $CERT_CN"
+  if echo "$CERT_CN" | grep -qi "Android Debug"; then
+    echo "::error::AAB DEBUG anahtari ile imzalanmis! Imzalama yapilandirmasi hatali."
+    exit 1
+  fi
+  echo "AAB dogru anahtarla imzalandi."
+else
+  echo "UYARI: RSA sertifikasi cikarilam adi, elle kontrol edin."
+fi
+
 echo "Imzali AAB hazir: $AAB"
