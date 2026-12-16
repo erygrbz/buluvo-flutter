@@ -82,7 +82,9 @@ systemProp.org.gradle.internal.http.retryCount=5
 PROP
 
 # Maven Central'in GitHub Actions IP'lerine uyguladigi 429 limitini asmak icin
-# Google'in resmi Maven Central aynasi tum depo listelerinin basina eklenir.
+# Google'in resmi Maven Central aynasi depo listelerinin basina eklenir.
+# Flutter'in settings.gradle.kts'i PREFER_SETTINGS kullandigi icin depolar
+# yalnizca settings duzeyinde eklenir; allprojects kullanilmaz.
 mkdir -p "$HOME/.gradle"
 cat > "$HOME/.gradle/init.gradle" <<'INIT'
 def ayna = "https://maven-central.storage-download.googleapis.com/maven2/"
@@ -94,17 +96,13 @@ settingsEvaluated { settings ->
     gradlePluginPortal()
     mavenCentral()
   }
-}
-
-allprojects {
-  buildscript {
-    repositories {
+  try {
+    settings.dependencyResolutionManagement.repositories {
       maven { url ayna }
+      google()
+      mavenCentral()
     }
-  }
-  repositories {
-    maven { url ayna }
-  }
+  } catch (ignored) { }
 }
 INIT
 echo "maven aynasi OK"
