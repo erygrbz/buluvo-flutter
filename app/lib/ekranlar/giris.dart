@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
+import "kayit.dart";
 
 /// Giris: once e-posta, sonra 6 haneli kod. Sifreyle giris ikinci secenek.
 class GirisEkrani extends StatefulWidget {
@@ -167,6 +168,20 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                       _hata = null;
                     }),
                     child: Text(_sifreModu ? "E-posta koduyla gir" : "Sifreyle gir"),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(),
+                  ),
+                  OutlinedButton(
+                    onPressed: _calisiyor
+                        ? null
+                        : () => Navigator.of(baglam).push(
+                              MaterialPageRoute(
+                                builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
+                              ),
+                            ),
+                    child: const Text("Buluvo'da yeniyim - hesap olustur"),
                   ),
                 ],
               ),
