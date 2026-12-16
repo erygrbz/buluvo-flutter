@@ -4,20 +4,22 @@ const ayar = require("./ayar");
 const { json, hata } = require("./util");
 const { kullaniciCoz } = require("./oturum");
 const kimlik = require("./rotalar/kimlik");
+const kayit = require("./rotalar/kayit");
 const deste = require("./rotalar/deste");
 const sohbet = require("./rotalar/sohbet");
 const profil = require("./rotalar/profil");
 const kesfet = require("./rotalar/kesfet");
 const bildirim = require("./rotalar/bildirim");
 const jeton = require("./rotalar/jeton");
+const push = require("./push");
 
-const SURUM = "api-0.2.0";
+const SURUM = "api-0.3.0";
 const UUID = "([0-9a-f-]{36})";
 
 // [yol kalibi, yontem, islev, oturumGerekli]
 const ROTALAR = [
   [/^\/v1\/saglik$/, "GET",
-    (req, res) => json(res, 200, { ok: true, surum: SURUM, zaman: new Date().toISOString() }), false],
+    (req, res) => json(res, 200, { ok: true, surum: SURUM, push: push.acik, zaman: new Date().toISOString() }), false],
 
   // kimlik
   [/^\/v1\/kimlik\/giris$/, "POST", kimlik.giris, false],
@@ -25,6 +27,10 @@ const ROTALAR = [
   [/^\/v1\/kimlik\/kod-dogrula$/, "POST", kimlik.kodDogrula, false],
   [/^\/v1\/kimlik\/cikis$/, "POST", kimlik.cikis, false],
   [/^\/v1\/ben$/, "GET", kimlik.ben, true],
+
+  // yeni uyelik
+  [/^\/v1\/kayit\/kod-iste$/, "POST", kayit.kodIste, false],
+  [/^\/v1\/kayit\/tamamla$/, "POST", kayit.tamamla, false],
 
   // deste
   [/^\/v1\/deste$/, "GET", deste.liste, true],
@@ -50,6 +56,7 @@ const ROTALAR = [
   [/^\/v1\/bildirim\/cihaz-sil$/, "POST", bildirim.cihazSil, true],
   [/^\/v1\/okunmamis$/, "GET", bildirim.okunmamis, true],
   [/^\/v1\/jeton$/, "GET", jeton.durum, true],
+  [/^\/v1\/jeton\/satinalma$/, "POST", jeton.satinalma, true],
 ];
 
 function cors(res, origin) {
