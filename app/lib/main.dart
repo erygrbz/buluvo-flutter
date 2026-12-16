@@ -2,6 +2,7 @@ import "dart:async";
 import "package:flutter/material.dart";
 import "api.dart";
 import "bildirim.dart";
+import "odeme.dart";
 import "tema.dart";
 import "ekranlar/giris.dart";
 import "ekranlar/kabuk.dart";
@@ -10,6 +11,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.baslat();
   unawaited(Bildirim.baslat());
+  unawaited(Odeme.baslat());
   runApp(const BuluvoUygulama());
 }
 
