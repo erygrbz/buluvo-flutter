@@ -117,7 +117,7 @@ if "google-services" not in u:
     print("build.gradle.kts: google-services eklendi")
 PY
 
-# --- Imza (DUZELTILMIS v2) ---
+# --- Imza (DUZELTILMIS v3 - import ile) ---
 echo "$KEYSTORE_B64" | base64 -d > android/app/buluvo.keystore
 printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=buluvo.keystore\n' \
   "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
@@ -140,15 +140,16 @@ for i, line in enumerate(s.splitlines()[:60], 1):
 print("=== ===")
 
 # 1) signingConfigs TANIM BLOGU ekle (henuz yoksa)
-#    NOT: Flutter template dosyasinda signingConfigs.getByName("debug") gibi
-#    REFERANSLAR zaten var, bu yuzden sadece "signingConfigs" kelimesini
-#    aramak yanlis sonuc verir. Asil tanim blogu olan create("yayin")
-#    var mi diye bakiyoruz.
 if 'create("yayin")' not in s:
-    # key.properties okuma kodu
+    # Kotlin DSL'de import dosyanin en basina gider
+    if "import java.util.Properties" not in s:
+        s = "import java.util.Properties\n\n" + s
+        print("import java.util.Properties eklendi (dosya basi)")
+
+    # key.properties okuma kodu — simdi sadece Properties() (import yuklendi)
     imza_blok = '''val anahtarDosya = rootProject.file("key.properties")
-val anahtar = java.util.Properties()
-if (anahtarDosya.exists()) anahtar.load(anahtarDosya.inputStream())
+val anahtar = Properties()
+if (anahtarDosya.exists()) { anahtar.load(anahtarDosya.inputStream()) }
 
 '''
     # signingConfigs blogu android { in hemen icine
@@ -213,12 +214,14 @@ for i, line in enumerate(final.splitlines()[:60], 1):
     print(f"{i:3}: {line}")
 print("=== ===")
 
+has_import = "import java.util.Properties" in final
 has_def = 'create("yayin")' in final
 has_ref = 'signingConfigs.getByName("yayin")' in final
-print(f"\nTanim blogu (create yayin): {'OK' if has_def else 'EKSIK'}")
+print(f"\nimport Properties: {'OK' if has_import else 'EKSIK'}")
+print(f"Tanim blogu (create yayin): {'OK' if has_def else 'EKSIK'}")
 print(f"Referans (getByName yayin): {'OK' if has_ref else 'EKSIK'}")
 
-if has_def and has_ref:
+if has_import and has_def and has_ref:
     print("DOGRULAMA OK: yayin signingConfig tam")
 else:
     print("HATA: yayin signingConfig eksik! Derleme basarisiz olacak.")
