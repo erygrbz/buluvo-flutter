@@ -148,11 +148,6 @@ from pathlib import Path
 p = Path("android/app/build.gradle.kts")
 s = p.read_text()
 
-print("=== build.gradle.kts ONCESI (ilk 60 satir) ===")
-for i, line in enumerate(s.splitlines()[:60], 1):
-    print(f"{i:3}: {line}")
-print("=== ===")
-
 # 1) signingConfigs TANIM BLOGU ekle (henuz yoksa)
 if 'create("yayin")' not in s:
     # Kotlin DSL'de import dosyanin en basina gider
@@ -223,10 +218,6 @@ p.write_text(s)
 
 # DOGRULAMA
 final = p.read_text()
-print("\n=== build.gradle.kts SONRASI (ilk 70 satir) ===")
-for i, line in enumerate(final.splitlines()[:70], 1):
-    print(f"{i:3}: {line}")
-print("=== ===")
 
 has_import = "import java.util.Properties" in final
 has_def = 'create("yayin")' in final
@@ -246,9 +237,27 @@ else:
     import sys; sys.exit(1)
 PY
 
+
+# Maven Central/Gradle plugin portal zaman zaman 429 (Too Many Requests)
+# donuyor; bu ag kaynakli gecici hata derlemeyi dusurmesin diye yeniden denenir.
+derle() {
+  local deneme=1 ust=4 bekle=30
+  while true; do
+    if "$@"; then return 0; fi
+    if [ "$deneme" -ge "$ust" ]; then
+      echo "Derleme $ust denemede de basarisiz oldu."
+      return 1
+    fi
+    echo "Derleme basarisiz (deneme $deneme/$ust). ${bekle}sn bekleyip yeniden denenecek..."
+    sleep "$bekle"
+    deneme=$((deneme + 1))
+    bekle=$((bekle * 2))
+  done
+}
+
 flutter pub get
 flutter analyze --no-fatal-infos
-flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number="${KOD:-1100}"
+derle flutter build appbundle --release --build-name="${SURUM:-3.0.0}" --build-number="${KOD:-1100}"
 
 AAB=build/app/outputs/bundle/release/app-release.aab
 ls -la "$AAB"
