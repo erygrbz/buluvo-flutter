@@ -4,6 +4,8 @@ import "../api.dart";
 import "../google_giris.dart";
 import "../tema.dart";
 import "kayit.dart";
+import "profil_tamamla.dart";
+import "sifre_sifirla.dart";
 
 /// Giris: once e-posta, sonra 6 haneli kod. Sifreyle giris ikinci secenek.
 /// Gorunum buluvo.com ile ayni: acik mor zemin, gecisli marka, yuvarlak alanlar.
@@ -68,9 +70,22 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
       });
 
   Future<void> _kodDogrula() => _sar(() async {
-        await Api.kodDogrula(_eposta.text.trim(), _kod.text.trim());
-        widget.girisYapildi();
+        final profilVar = await Api.kodDogrula(_eposta.text.trim(), _kod.text.trim());
+        _iceriAl(profilVar);
       });
+
+  /// Profili olmayan hesaplar once tamamlama ekranina gider.
+  void _iceriAl(bool profilVar) {
+    if (profilVar) {
+      widget.girisYapildi();
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfilTamamlaEkrani(tamamlandi: widget.girisYapildi),
+      ),
+    );
+  }
 
   Future<void> _sifreyleGir() => _sar(() async {
         await Api.giris(_eposta.text.trim(), _sifre.text);
@@ -80,7 +95,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
   Future<void> _googleIleGir() => _sar(() async {
         final sonuc = await GoogleGiris.girisYap();
         if (sonuc == null) return; // kullanici vazgecti
-        widget.girisYapildi();
+        _iceriAl(sonuc);
       });
 
   @override
@@ -280,6 +295,21 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                           ? _kodDogrula
                           : _kodGonder,
             ),
+            if (_sifreModu)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: TextButton(
+                  onPressed: _calisiyor
+                      ? null
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SifreSifirlaEkrani(eposta: _eposta.text.trim()),
+                            ),
+                          ),
+                  child: const Text("Sifremi unuttum"),
+                ),
+              ),
             if (_kodAsamasi && !_sifreModu) ...[
               const SizedBox(height: 4),
               TextButton(
