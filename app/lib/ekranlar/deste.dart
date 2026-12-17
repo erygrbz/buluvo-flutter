@@ -1,3 +1,6 @@
+import "dart:async";
+import "dart:ui" show FontFeature;
+
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 
@@ -6,8 +9,8 @@ import "../tema.dart";
 import "profil_detay.dart";
 import "sohbet.dart";
 
-/// Kaydir ekrani — buluvo.com'daki "Bugun" sayfasinin birebir karsiligi:
-/// ustte marka cubugu, ortada buyuk kart, kart icinde ve altinda eylem dugmeleri.
+/// Kaydir ekrani: ustte marka cubugu ve boost, ortada buyuk kart,
+/// kart icinde ve altinda eylem dugmeleri.
 class DesteEkrani extends StatefulWidget {
   const DesteEkrani({super.key});
 
@@ -22,10 +25,137 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   bool _islemde = false;
   String? _hata;
 
+  // Boost: kalan sure sunucudan gelir, uygulama kapatilip acilsa da devam eder.
+  int _boostKalan = 0;
+  int _boostUcret = 0;
+  int _boostHak = 0;
+  bool _boostIsliyor = false;
+  Timer? _boostSayac;
+
   @override
   void initState() {
     super.initState();
     _getir(ilk: true);
+    _boostGetir();
+  }
+
+  @override
+  void dispose() {
+    _boostSayac?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _boostGetir() async {
+    try {
+      final d = await Api.boostDurum();
+      if (!mounted) return;
+      setState(() {
+        _boostKalan = (d["kalan"] as num?)?.toInt() ?? 0;
+        _boostUcret = (d["ucret"] as num?)?.toInt() ?? 0;
+        _boostHak = (d["hak"] as num?)?.toInt() ?? 0;
+      });
+      _sayaciKur();
+    } catch (_) {
+      // boost bilgisi alinamadiysa dugme sessizce kapali kalir
+    }
+  }
+
+  void _sayaciKur() {
+    _boostSayac?.cancel();
+    if (_boostKalan <= 0) return;
+    _boostSayac = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _boostKalan = _boostKalan > 0 ? _boostKalan - 1 : 0);
+      if (_boostKalan <= 0) t.cancel();
+    });
+  }
+
+  String get _boostMetni {
+    final dk = _boostKalan ~/ 60;
+    final sn = _boostKalan % 60;
+    return "$dk:${sn.toString().padLeft(2, "0")}";
+  }
+
+  Future<void> _boostBaslat() async {
+    if (_boostIsliyor || _boostKalan > 0) return;
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (b) => AlertDialog(
+        title: const Text("Boost"),
+        content: Text(_boostHak > 0
+            ? "Boost hakkindan 1 tanesi kullanilacak ve profilin bir sure one cikacak."
+            : "$_boostUcret jeton karsiliginda profilin bir sure one cikacak."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Baslat")),
+        ],
+      ),
+    );
+    if (onay != true) return;
+
+    setState(() => _boostIsliyor = true);
+    try {
+      final d = await Api.boostBaslat();
+      if (!mounted) return;
+      setState(() {
+        _boostKalan = (d["kalan"] as num?)?.toInt() ?? 0;
+        _boostHak = (d["hak"] as num?)?.toInt() ?? 0;
+      });
+      _sayaciKur();
+      blvBildir(context, "Boost basladi, profilin one cikiyor.");
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Boost baslatilamadi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _boostIsliyor = false);
+    }
+  }
+
+  /// Boost dugmesi. Genisligi sabit (96) - sayac azalirken dugme buyuyup kuculmez.
+  Widget _boostDugmesi() {
+    final acik = _boostKalan > 0;
+    return Container(
+      width: 96,
+      height: 36,
+      margin: const EdgeInsets.only(right: 16),
+      decoration: BoxDecoration(
+        color: acik ? blvPembe : blvPembe.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: acik || _boostIsliyor ? null : _boostBaslat,
+          child: Center(
+            child: _boostIsliyor
+                ? const SizedBox(
+                    height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.bolt, color: acik ? Colors.white : blvPembe, size: 18),
+                      const SizedBox(width: 2),
+                      SizedBox(
+                        width: 46,
+                        child: Text(
+                          acik ? _boostMetni : "Boost",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: acik ? Colors.white : blvPembe,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _getir({bool ilk = false}) async {
@@ -141,18 +271,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       appBar: AppBar(
         titleSpacing: 16,
         title: const BlvLogo(boyut: 32),
-        actions: [
-          Container(
-            width: 36,
-            height: 36,
-            margin: const EdgeInsets.only(right: 16),
-            decoration: BoxDecoration(
-              color: blvPembe.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.bolt, color: blvPembe, size: 20),
-          ),
-        ],
+        actions: [_boostDugmesi()],
       ),
       body: _govde(),
     );
@@ -338,9 +457,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                         Flexible(
                           child: Text(yer,
                               style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500)),
+                                  color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w500)),
                         ),
                       ]),
                     ),
