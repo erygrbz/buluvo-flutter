@@ -1,6 +1,7 @@
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 import "../api.dart";
+import "../google_giris.dart";
 import "../tema.dart";
 import "../bildirim.dart";
 import "profil_duzenle.dart";
@@ -54,6 +55,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     if (onay != true) return;
     await Bildirim.oturumKapandi();
     await Api.cikis();
+    await GoogleGiris.cikis();
     widget.cikisYapildi();
   }
 
@@ -94,6 +96,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Profil")),
       body: RefreshIndicator(onRefresh: _getir, child: _govde()),
     );
@@ -104,7 +107,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     if (_hata != null) {
       return ListView(children: [
         const SizedBox(height: 120),
-        Center(child: Text(_hata!, style: const TextStyle(color: Colors.black54))),
+        Center(child: Text(_hata!, style: const TextStyle(color: blvGri))),
       ]);
     }
     final d = _veri!;
@@ -121,10 +124,10 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         Center(
           child: CircleAvatar(
             radius: 54,
-            backgroundColor: const Color(0xFFEDE6F5),
+            backgroundColor: blvCizgi,
             backgroundImage: ilkFoto != null ? CachedNetworkImageProvider(ilkFoto) : null,
             child: ilkFoto == null
-                ? const Icon(Icons.person, size: 54, color: Colors.black26)
+                ? const Icon(Icons.person, size: 54, color: blvSolukGri)
                 : null,
           ),
         ),
@@ -139,7 +142,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           Center(
             child: Text(
               [profil["city"], profil["district"]].where((x) => x != null).join(" · "),
-              style: const TextStyle(color: Colors.black54),
+              style: const TextStyle(color: blvGri),
             ),
           ),
         const SizedBox(height: 20),
@@ -148,30 +151,30 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const JetonEkrani())),
           child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: blvGecis,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(children: [
-              const Icon(Icons.toll, color: Colors.white),
-              const SizedBox(width: 10),
-              const Text("Jeton bakiyen",
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-              const Spacer(),
-              Text("$jeton",
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: Colors.white70),
-            ]),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: blvGecis,
+            borderRadius: BorderRadius.circular(18),
           ),
+          child: Row(children: [
+            const Icon(Icons.toll, color: Colors.white),
+            const SizedBox(width: 10),
+            const Text("Jeton bakiyen",
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Text("$jeton",
+                style: const TextStyle(
+                    color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: Colors.white70),
+          ]),
+        ),
         ),
         const SizedBox(height: 20),
         if ((profil["bio"] ?? "").toString().isNotEmpty) ...[
           const Text("Hakkinda", style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(profil["bio"].toString(), style: const TextStyle(color: Colors.black87)),
+          Text(profil["bio"].toString(), style: const TextStyle(color: blvLacivert)),
           const SizedBox(height: 20),
         ],
         _bilgi("Fotograf", "${fotolar.length} onayli"),
@@ -207,7 +210,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
-            Text(etiket, style: const TextStyle(color: Colors.black54)),
+            Text(etiket, style: const TextStyle(color: blvGri)),
             const Spacer(),
             Text(deger, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
