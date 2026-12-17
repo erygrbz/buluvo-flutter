@@ -122,7 +122,65 @@ settingsEvaluated { settings ->
 }
 INIT
 echo "maven aynasi OK"
-echo "gradle retry OK"
+
+# --- Uygulama simgesi: Buluvo logosu (gecisli kare + kalp + BULUVO) ---
+python3 -m pip install --quiet --disable-pip-version-check Pillow 2>/dev/null || true
+python3 - <<'SIMGE' || echo "simge adimi atlandi (derleme etkilenmez)"
+import math
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+B = 512
+duraklar = [(0.0, (0x8B, 0x5C, 0xF6)), (0.55, (0xD9, 0x46, 0xA6)), (1.0, (0xEC, 0x48, 0x99))]
+
+def renk(t):
+    for i in range(len(duraklar) - 1):
+        t0, c0 = duraklar[i]
+        t1, c1 = duraklar[i + 1]
+        if t0 <= t <= t1:
+            o = (t - t0) / (t1 - t0)
+            return tuple(round(c0[k] + (c1[k] - c0[k]) * o) for k in range(3))
+    return duraklar[-1][1]
+
+gec = Image.new("RGB", (B, B))
+pg = gec.load()
+for y in range(B):
+    for x in range(B):
+        pg[x, y] = renk((x + y) / (2 * (B - 1)))
+
+im = Image.new("RGBA", (B, B), (0, 0, 0, 0))
+maske = Image.new("L", (B, B), 0)
+ImageDraw.Draw(maske).rounded_rectangle([0, 0, B - 1, B - 1], radius=int(B * 0.225), fill=255)
+im.paste(gec, (0, 0), maske)
+
+ciz = ImageDraw.Draw(im)
+nokta = []
+for i in range(721):
+    t = math.radians(i * 0.5)
+    x = 16 * math.sin(t) ** 3
+    y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+    nokta.append((B / 2 + x * (B / 54), B * 0.385 - y * (B / 54)))
+ciz.polygon(nokta, fill=(255, 255, 255, 255))
+
+yazi = None
+for y in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]:
+    try:
+        yazi = ImageFont.truetype(y, int(B * 0.148))
+        break
+    except Exception:
+        pass
+if yazi:
+    m = "BULUVO"
+    k = ciz.textbbox((0, 0), m, font=yazi)
+    ciz.text(((B - (k[2] - k[0])) / 2 - k[0], B * 0.715), m, font=yazi, fill=(255, 255, 255, 255))
+
+for dpi, boy in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
+    d = Path("android/app/src/main/res/mipmap-" + dpi)
+    d.mkdir(parents=True, exist_ok=True)
+    im.resize((boy, boy), Image.LANCZOS).save(d / "ic_launcher.png")
+print("uygulama simgesi yazildi")
+SIMGE
 
 # --- Manifest ---
 M=android/app/src/main/AndroidManifest.xml
@@ -304,12 +362,5 @@ if [ -s /tmp/aab-cert.rsa ]; then
 else
   echo "UYARI: RSA sertifikasi cikarilam adi, elle kontrol edin."
 fi
-
-# --- Demo icin imzali APK (telefona dogrudan kurulabilir) ---
-echo "--- Demo APK ---"
-derle flutter build apk --release --split-per-abi \
-  --build-name="${SURUM:-3.0.0}" --build-number="${KOD:-1100}" || true
-APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-[ -f "$APK" ] && ls -la "$APK" || echo "Demo APK uretilemedi (AAB etkilenmez)."
 
 echo "Imzali AAB hazir: $AAB"
