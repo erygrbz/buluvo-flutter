@@ -33,24 +33,22 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
       });
     } on ApiHata catch (h) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        _hata = h.mesaj;
-      });
+      setState(() { _yukleniyor = false; _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        _hata = "Baglanti kurulamadi.";
-      });
+      setState(() { _yukleniyor = false; _hata = "Baglanti kurulamadi."; });
     }
   }
 
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Mesajlar")),
-      body: RefreshIndicator(onRefresh: yenile, child: _govde()),
+      backgroundColor: blvZemin,
+      appBar: AppBar(title: const Text("Sohbet")),
+      body: RefreshIndicator(
+        onRefresh: yenile,
+        child: _govde(),
+      ),
     );
   }
 
@@ -59,23 +57,38 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
     if (_hata != null) {
       return ListView(children: [
         const SizedBox(height: 120),
-        Center(child: Text(_hata!, style: const TextStyle(color: Colors.black54))),
+        Center(child: Text(_hata!, style: const TextStyle(color: blvGri))),
       ]);
     }
     if (_liste.isEmpty) {
-      return ListView(children: const [
-        SizedBox(height: 120),
-        Icon(Icons.forum_outlined, size: 64, color: Colors.black26),
-        SizedBox(height: 12),
+      return ListView(children: [
+        const SizedBox(height: 110),
         Center(
-          child: Text("Henuz mesajin yok.\nKesfet'ten birini begen.",
-              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          child: Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              color: blvMor.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.chat_bubble_outline, size: 36, color: blvMor),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 44),
+            child: Text("Henuz sohbetin yok.\nKaydir sekmesinde birini begenerek baslayabilirsin.",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: blvGri, height: 1.5, fontSize: 15)),
+          ),
         ),
       ]);
     }
     return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       itemCount: _liste.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 80),
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 84, color: blvCizgi),
       itemBuilder: (b, i) => _satir(_liste[i]),
     );
   }
@@ -89,9 +102,9 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: CircleAvatar(
         radius: 28,
-        backgroundColor: const Color(0xFFEDE6F5),
+        backgroundColor: blvCizgi,
         backgroundImage: foto != null ? CachedNetworkImageProvider(foto) : null,
-        child: foto == null ? const Icon(Icons.person, color: Colors.black26) : null,
+        child: foto == null ? const Icon(Icons.person, color: blvSolukGri) : null,
       ),
       title: Row(children: [
         Flexible(
@@ -118,15 +131,14 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          color: kalin ? Colors.black87 : Colors.black54,
+          color: kalin ? blvLacivert : blvGri,
           fontWeight: kalin ? FontWeight.w700 : FontWeight.w400,
         ),
       ),
       trailing: okunmamis > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration:
-                  BoxDecoration(color: blvPembe, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: blvPembe, borderRadius: BorderRadius.circular(12)),
               child: Text("$okunmamis",
                   style: const TextStyle(
                       color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
