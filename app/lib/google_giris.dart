@@ -1,3 +1,4 @@
+import "package:flutter/services.dart";
 import "package:google_sign_in/google_sign_in.dart";
 
 import "api.dart";
@@ -20,7 +21,16 @@ class GoogleGiris {
   /// Oturum acar. Donen deger: profil tamamlanmis mi.
   /// Kullanici vazgecerse null doner.
   static Future<bool?> girisYap() async {
-    final hesap = await _google.signIn();
+    GoogleSignInAccount? hesap;
+    try {
+      hesap = await _google.signIn();
+    } on PlatformException catch (e) {
+      // 10 = DEVELOPER_ERROR: imza parmak izi Google tarafinda tanimli degil
+      if (e.code == "sign_in_failed" && e.message != null && e.message!.contains("10")) {
+        throw ApiHata(0, "Google girisi bu surumde tanimli degil. E-posta koduyla girebilirsin.");
+      }
+      throw ApiHata(0, "Google girisi yapilamadi. E-posta koduyla girebilirsin.");
+    }
     if (hesap == null) return null; // kullanici vazgecti
 
     final kimlik = await hesap.authentication;
