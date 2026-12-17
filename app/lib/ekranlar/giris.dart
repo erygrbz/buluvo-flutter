@@ -1,9 +1,11 @@
 import "package:flutter/material.dart";
+
 import "../api.dart";
 import "../tema.dart";
 import "kayit.dart";
 
 /// Giris: once e-posta, sonra 6 haneli kod. Sifreyle giris ikinci secenek.
+/// Gorunum buluvo.com ile ayni: acik mor zemin, gecisli marka, yuvarlak alanlar.
 class GirisEkrani extends StatefulWidget {
   final VoidCallback girisYapildi;
   const GirisEkrani({super.key, required this.girisYapildi});
@@ -77,113 +79,63 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 12),
-                  Text("BULUVO",
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF3EDFC), blvZemin],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: BlvLogo(boyut: 52)),
+                    const SizedBox(height: 14),
+                    const Text(
+                      "Yeni insanlarla tanis, sohbete basla",
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 6, color: blvMor)),
-                  const SizedBox(height: 6),
-                  const Text("Arkadaslik ve sohbet",
-                      textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-                  const SizedBox(height: 36),
-                  TextField(
-                    controller: _eposta,
-                    enabled: !_kodAsamasi,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                        labelText: "E-posta", prefixIcon: Icon(Icons.alternate_email)),
-                  ),
-                  const SizedBox(height: 14),
-                  if (_sifreModu)
-                    TextField(
-                      controller: _sifre,
-                      obscureText: true,
-                      decoration: const InputDecoration(
-                          labelText: "Sifre", prefixIcon: Icon(Icons.lock_outline)),
-                      onSubmitted: (_) => _sifreyleGir(),
-                    )
-                  else if (_kodAsamasi)
-                    TextField(
-                      controller: _kod,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      autofocus: true,
-                      style: const TextStyle(fontSize: 26, letterSpacing: 12, fontWeight: FontWeight.w700),
-                      textAlign: TextAlign.center,
-                      decoration: const InputDecoration(labelText: "6 haneli kod", counterText: ""),
-                      onSubmitted: (_) => _kodDogrula(),
+                      style: TextStyle(color: blvGri, fontSize: 15, fontWeight: FontWeight.w500),
                     ),
-                  if (_hata != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_hata!, style: const TextStyle(color: Color(0xFFD1365A))),
-                  ],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: _calisiyor
-                        ? null
-                        : _sifreModu
-                            ? _sifreyleGir
-                            : _kodAsamasi
-                                ? _kodDogrula
-                                : _kodGonder,
-                    child: _calisiyor
-                        ? const SizedBox(
-                            height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(_sifreModu
-                            ? "Giris yap"
-                            : _kodAsamasi
-                                ? "Kodu dogrula"
-                                : "Kod gonder"),
-                  ),
-                  if (_kodAsamasi && !_sifreModu) ...[
-                    const SizedBox(height: 6),
-                    TextButton(
-                      onPressed: _geriSayim > 0 || _calisiyor ? null : _kodGonder,
-                      child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Yeni kod gonder"),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _kodAsamasi = false;
-                        _hata = null;
-                      }),
-                      child: const Text("E-postayi degistir"),
-                    ),
-                  ],
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _sifreModu = !_sifreModu;
-                      _kodAsamasi = false;
-                      _hata = null;
-                    }),
-                    child: Text(_sifreModu ? "E-posta koduyla gir" : "Sifreyle gir"),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Divider(),
-                  ),
-                  OutlinedButton(
-                    onPressed: _calisiyor
-                        ? null
-                        : () => Navigator.of(baglam).push(
-                              MaterialPageRoute(
-                                builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
+                    const SizedBox(height: 32),
+                    _kart(),
+                    const SizedBox(height: 18),
+                    Row(children: [
+                      const Expanded(child: Divider(color: blvCizgi)),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text("veya",
+                            style: TextStyle(
+                                color: blvSolukGri, fontSize: 13, fontWeight: FontWeight.w600)),
+                      ),
+                      const Expanded(child: Divider(color: blvCizgi)),
+                    ]),
+                    const SizedBox(height: 18),
+                    OutlinedButton(
+                      onPressed: _calisiyor
+                          ? null
+                          : () => Navigator.of(baglam).push(
+                                MaterialPageRoute(
+                                  builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
+                                ),
                               ),
-                            ),
-                    child: const Text("Buluvo'da yeniyim - hesap olustur"),
-                  ),
-                ],
+                      child: const Text("Buluvo'da yeniyim - hesap olustur"),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      "Buluvo yalnizca 18 yas ve uzeri icindir.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: blvSolukGri, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -191,4 +143,128 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
       ),
     );
   }
+
+  Widget _kart() => Container(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: blvCizgi),
+          boxShadow: blvGolge(y: 12, bulanik: 34),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _kodAsamasi && !_sifreModu ? "Kodu gir" : "Giris yap",
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _sifreModu
+                  ? "E-posta ve sifrenle gir."
+                  : _kodAsamasi
+                      ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik."
+                      : "E-postana kod gonderelim, sifre gerekmez.",
+              style: const TextStyle(color: blvGri, fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _eposta,
+              enabled: !_kodAsamasi,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: "E-posta",
+                prefixIcon: Icon(Icons.alternate_email, color: blvSolukGri),
+              ),
+            ),
+            if (_sifreModu) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _sifre,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: "Sifre",
+                  prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
+                ),
+                onSubmitted: (_) => _sifreyleGir(),
+              ),
+            ] else if (_kodAsamasi) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _kod,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 26, letterSpacing: 14, fontWeight: FontWeight.w800),
+                decoration: const InputDecoration(counterText: "", hintText: "------"),
+                onSubmitted: (_) => _kodDogrula(),
+              ),
+            ],
+            if (_hata != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECEC),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.error_outline, size: 18, color: Color(0xFFC02626)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(_hata!,
+                        style: const TextStyle(
+                            color: Color(0xFFC02626), fontSize: 13, fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+              ),
+            ],
+            const SizedBox(height: 18),
+            BlvGecisButon(
+              metin: _sifreModu
+                  ? "Giris yap"
+                  : _kodAsamasi
+                      ? "Kodu dogrula"
+                      : "Kod gonder",
+              mesgul: _calisiyor,
+              basinca: _calisiyor
+                  ? null
+                  : _sifreModu
+                      ? _sifreyleGir
+                      : _kodAsamasi
+                          ? _kodDogrula
+                          : _kodGonder,
+            ),
+            if (_kodAsamasi && !_sifreModu) ...[
+              const SizedBox(height: 4),
+              TextButton(
+                onPressed: _geriSayim > 0 || _calisiyor ? null : _kodGonder,
+                child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Yeni kod gonder"),
+              ),
+              TextButton(
+                onPressed: () => setState(() {
+                  _kodAsamasi = false;
+                  _hata = null;
+                }),
+                child: const Text("E-postayi degistir"),
+              ),
+            ] else
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: TextButton(
+                  onPressed: () => setState(() {
+                    _sifreModu = !_sifreModu;
+                    _kodAsamasi = false;
+                    _hata = null;
+                  }),
+                  child: Text(_sifreModu ? "E-posta koduyla gir" : "Sifreyle gir"),
+                ),
+              ),
+          ],
+        ),
+      );
 }
