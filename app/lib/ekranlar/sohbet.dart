@@ -1,4 +1,3 @@
-import "dart:async";
 import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
@@ -20,19 +19,19 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   bool _yukleniyor = true;
   bool _gonderiliyor = false;
   String? _hata;
-  Timer? _zamanlayici;
+  bool _dinliyor = false;
 
   @override
   void initState() {
     super.initState();
     _getir(ilk: true);
-    // Websocket gelene kadar hafif yoklama.
-    _zamanlayici = Timer.periodic(const Duration(seconds: 5), (_) => _getir());
+    _dinliyor = true;
+    _dinle();
   }
 
   @override
   void dispose() {
-    _zamanlayici?.cancel();
+    _dinliyor = false;
     _kaydirma.dispose();
     _giris.dispose();
     super.dispose();
@@ -52,6 +51,40 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     } catch (_) {
       if (!mounted) return;
       setState(() { _yukleniyor = false; if (ilk) _hata = "Baglanti kurulamadi."; });
+    }
+  }
+
+  /// Uzun yoklama dongusu: sunucu yeni mesaj gelene kadar istegi acik tutuyor,
+  /// bu yuzden mesajlar neredeyse aninda dusuyor. Baglanti koparsa 3 sn sonra
+  /// kendini toparliyor; boylece sohbet hicbir durumda sessiz kalmiyor.
+  Future<void> _dinle() async {
+    while (mounted && _dinliyor) {
+      try {
+        final son = _mesajlar.isNotEmpty ? _mesajlar.last["id"]?.toString() : null;
+        final d = await Api.mesajBekle(widget.sohbetId, son);
+        if (!mounted || !_dinliyor) return;
+
+        final gelen = ((d["mesajlar"] as List?) ?? const []).cast<Map<String, dynamic>>();
+        if (gelen.isNotEmpty) {
+          final mevcut = _mesajlar.map((m) => m["id"]).toSet();
+          final yeni = gelen.where((m) => !mevcut.contains(m["id"])).toList();
+          if (yeni.isNotEmpty) {
+            setState(() {
+              _mesajlar = [..._mesajlar, ...yeni];
+              _yukleniyor = false;
+              _hata = null;
+            });
+            _dibeKay();
+          }
+        }
+      } on ApiHata catch (e) {
+        if (!mounted || !_dinliyor) return;
+        if (e.oturumYok) return;
+        await Future<void>.delayed(const Duration(seconds: 3));
+      } catch (_) {
+        if (!mounted || !_dinliyor) return;
+        await Future<void>.delayed(const Duration(seconds: 3));
+      }
     }
   }
 
