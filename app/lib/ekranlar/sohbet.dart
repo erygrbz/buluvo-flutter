@@ -44,24 +44,14 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       if (!mounted) return;
       final gelen = (d["mesajlar"] as List).cast<Map<String, dynamic>>();
       final degisti = gelen.length != _mesajlar.length;
-      setState(() {
-        _mesajlar = gelen;
-        _yukleniyor = false;
-        _hata = null;
-      });
+      setState(() { _mesajlar = gelen; _yukleniyor = false; _hata = null; });
       if (ilk || degisti) _dibeKay();
     } on ApiHata catch (h) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        if (ilk) _hata = h.mesaj;
-      });
+      setState(() { _yukleniyor = false; if (ilk) _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _yukleniyor = false;
-        if (ilk) _hata = "Baglanti kurulamadi.";
-      });
+      setState(() { _yukleniyor = false; if (ilk) _hata = "Baglanti kurulamadi."; });
     }
   }
 
@@ -98,17 +88,16 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(
         titleSpacing: 0,
         centerTitle: false,
         title: Row(children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: const Color(0xFFEDE6F5),
+            backgroundColor: blvCizgi,
             backgroundImage: widget.foto != null ? NetworkImage(widget.foto!) : null,
-            child: widget.foto == null
-                ? const Icon(Icons.person, size: 18, color: Colors.black26)
-                : null,
+            child: widget.foto == null ? const Icon(Icons.person, size: 18, color: blvSolukGri) : null,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -130,11 +119,11 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Widget _akis() {
     if (_yukleniyor) return const Center(child: CircularProgressIndicator());
     if (_hata != null) {
-      return Center(child: Text(_hata!, style: const TextStyle(color: Colors.black54)));
+      return Center(child: Text(_hata!, style: const TextStyle(color: blvGri)));
     }
     if (_mesajlar.isEmpty) {
       return const Center(
-        child: Text("Ilk mesaji sen yaz.", style: TextStyle(color: Colors.black54)),
+        child: Text("Ilk mesaji sen yaz.", style: TextStyle(color: blvGri)),
       );
     }
     return ListView.builder(
@@ -146,7 +135,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   }
 
   /// Benim mesajim: SAGDA, normal kalinlikta.
-  /// Karsidan gelen: SOLDA, kalin. Balon ve cerceve yok.
+  /// Karsidan gelen: SOLDA, kalin. (Kullanicinin istedigi duzen.)
   Widget _balon(Map<String, dynamic> m) {
     final benim = m["benim"] == true;
     return Padding(
@@ -171,7 +160,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               (m["saat"] ?? "").toString(),
-              style: const TextStyle(fontSize: 11, color: Colors.black38),
+              style: const TextStyle(fontSize: 11, color: blvSolukGri),
             ),
           ),
         ],
