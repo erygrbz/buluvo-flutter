@@ -128,6 +128,14 @@ class Api {
     return d["profilVar"] == true;
   }
 
+  /// Google ile giris: idToken sunucuda dogrulanir, oturum acilir.
+  /// Doner: profil tamamlanmis mi.
+  static Future<bool> googleGiris(String idToken) async {
+    final d = await post("/v1/kimlik/google", {"idToken": idToken});
+    await tokenYaz(d["token"] as String);
+    return d["profilVar"] == true;
+  }
+
   // --- yeni uyelik ---
   static Future<void> kayitKodIste(String eposta) async {
     await post("/v1/kayit/kod-iste", {"eposta": eposta});
@@ -175,7 +183,6 @@ class Api {
 
   /// Beni begenenler (henuz karsilik verilmemis olanlar)
   static Future<Map<String, dynamic>> begenenler() => get("/v1/begenenler");
-
   static Future<Map<String, dynamic>> jeton() => get("/v1/jeton");
 
   /// Play Store satin almasini sunucuda dogrular ve jetonu hesaba yazar.
