@@ -66,7 +66,7 @@ class Api {
     final y = await http
         .post(Uri.parse("$kApiTaban$yol"),
             headers: _basliklar(govdeVar: true), body: jsonEncode(govde ?? const {}))
-        .timeout(const Duration(seconds: 25));
+        .timeout(const Duration(seconds: 45));
     return _coz(y);
   }
 
@@ -196,4 +196,50 @@ class Api {
         "token": token,
         if (siparis != null) "siparis": siparis,
       });
+
+  // --- profil tamamlama (Google ile gelenler icin) ---
+  static Future<void> profilTamamla({
+    required String ad,
+    required int dogumYili,
+    required String cinsiyet,
+    required String aranan,
+    required String sehir,
+    String? ilce,
+  }) async {
+    await post("/v1/profil/tamamla", {
+      "ad": ad,
+      "dogumYili": dogumYili,
+      "cinsiyet": cinsiyet,
+      "aranan": aranan,
+      "sehir": sehir,
+      if (ilce != null && ilce.isNotEmpty) "ilce": ilce,
+    });
+  }
+
+  // --- fotograf ---
+  static Future<Map<String, dynamic>> fotoListe() => get("/v1/foto");
+  static Future<Map<String, dynamic>> fotoYukle(String base64Veri) =>
+      post("/v1/foto", {"veri": base64Veri});
+  static Future<Map<String, dynamic>> fotoSil(String id) => post("/v1/foto/sil", {"id": id});
+
+  // --- boost ---
+  static Future<Map<String, dynamic>> boostDurum() => get("/v1/boost");
+  static Future<Map<String, dynamic>> boostBaslat() => post("/v1/boost");
+
+  // --- sifremi unuttum ---
+  static Future<void> sifreKodIste(String eposta) async {
+    await post("/v1/kimlik/sifre-kod", {"eposta": eposta});
+  }
+
+  static Future<void> sifreYenile(String eposta, String kod, String sifre) async {
+    await post("/v1/kimlik/sifre-yenile", {"eposta": eposta, "kod": kod, "sifre": sifre});
+  }
+
+  /// Uzun yoklama: yeni mesaj gelene kadar sunucu istegi acik tutar (en fazla ~25 sn).
+  static Future<Map<String, dynamic>> mesajBekle(String sohbetId, String? sonMesajId) async {
+    final y = Uri.parse("$kApiTaban/v1/sohbet/$sohbetId/bekle"
+        "${sonMesajId != null ? "?sonra=$sonMesajId" : ""}");
+    final c = await http.get(y, headers: _basliklar()).timeout(const Duration(seconds: 40));
+    return _coz(c);
+  }
 }
