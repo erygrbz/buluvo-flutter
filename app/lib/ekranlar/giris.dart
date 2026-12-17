@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 
 import "../api.dart";
+import "../google_giris.dart";
 import "../tema.dart";
 import "kayit.dart";
 
@@ -76,6 +77,12 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
         widget.girisYapildi();
       });
 
+  Future<void> _googleIleGir() => _sar(() async {
+        final sonuc = await GoogleGiris.girisYap();
+        if (sonuc == null) return; // kullanici vazgecti
+        widget.girisYapildi();
+      });
+
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
@@ -109,15 +116,16 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                     const SizedBox(height: 18),
                     Row(children: [
                       const Expanded(child: Divider(color: blvCizgi)),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text("veya",
-                            style: TextStyle(
-                                color: blvSolukGri, fontSize: 13, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: blvSolukGri, fontSize: 13, fontWeight: FontWeight.w600)),
                       ),
                       const Expanded(child: Divider(color: blvCizgi)),
                     ]),
                     const SizedBox(height: 18),
+                    _googleDugmesi(),
+                    const SizedBox(height: 10),
                     OutlinedButton(
                       onPressed: _calisiyor
                           ? null
@@ -143,6 +151,39 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
       ),
     );
   }
+
+  Widget _googleDugmesi() => SizedBox(
+        height: 52,
+        child: OutlinedButton(
+          onPressed: _calisiyor ? null : _googleIleGir,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: blvCizgi, width: 1.5),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: const Text(
+                  "G",
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF4285F4),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text("Google ile giris yap",
+                  style: TextStyle(fontWeight: FontWeight.w600, color: blvLacivert)),
+            ],
+          ),
+        ),
+      );
 
   Widget _kart() => Container(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
