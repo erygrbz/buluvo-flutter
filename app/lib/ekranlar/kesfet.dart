@@ -42,6 +42,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Kesfet")),
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
@@ -70,9 +71,9 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(simge, size: 54, color: Colors.black26),
+            Icon(simge, size: 54, color: blvSolukGri),
             const SizedBox(height: 12),
-            Text(metin, style: const TextStyle(color: Colors.black54)),
+            Text(metin, style: const TextStyle(color: blvGri)),
             const SizedBox(height: 12),
             TextButton(onPressed: yenile, child: const Text("Tekrar dene")),
           ],

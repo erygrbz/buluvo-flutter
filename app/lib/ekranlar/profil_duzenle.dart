@@ -81,6 +81,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Profili duzenle")),
       body: ListView(
         padding: const EdgeInsets.all(18),
