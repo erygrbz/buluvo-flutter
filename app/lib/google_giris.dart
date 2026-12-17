@@ -7,8 +7,14 @@ import "api.dart";
 /// Akis: Google hesabi secilir -> idToken alinir -> sunucuda dogrulanir ->
 /// Buluvo oturumu acilir. Sifre hicbir asamada uygulamaya girilmez.
 class GoogleGiris {
+  /// Sunucunun bekledigi web istemci kimligi (ayarlar.json -> googleGiris.istemciId).
+  /// Android tarafinda idToken ancak bu deger verilirse donuyor.
+  static const String _sunucuIstemci =
+      "972797405088-ecllt6gs3m2o1hmt0kuamqc60u49jcmr.apps.googleusercontent.com";
+
   static final GoogleSignIn _google = GoogleSignIn(
     scopes: const ["email", "profile"],
+    serverClientId: _sunucuIstemci,
   );
 
   /// Oturum acar. Donen deger: profil tamamlanmis mi.
