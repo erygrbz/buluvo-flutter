@@ -9,7 +9,7 @@ import "api.dart";
 /// Buluvo oturumu acilir. Sifre hicbir asamada uygulamaya girilmez.
 class GoogleGiris {
   /// Sunucunun bekledigi web istemci kimligi (ayarlar.json -> googleGiris.istemciId).
-  /// Android tarafinda idToken ancak bu deger verilirse donuyor.
+  /// Android'de idToken ancak bu deger verilirse donuyor.
   static const String _sunucuIstemci =
       "972797405088-ecllt6gs3m2o1hmt0kuamqc60u49jcmr.apps.googleusercontent.com";
 
@@ -18,6 +18,8 @@ class GoogleGiris {
     serverClientId: _sunucuIstemci,
   );
 
+  static String _kisalt(String s) => s.length > 110 ? s.substring(0, 110) : s;
+
   /// Oturum acar. Donen deger: profil tamamlanmis mi.
   /// Kullanici vazgecerse null doner.
   static Future<bool?> girisYap() async {
@@ -25,18 +27,18 @@ class GoogleGiris {
     try {
       hesap = await _google.signIn();
     } on PlatformException catch (e) {
-      // 10 = DEVELOPER_ERROR: imza parmak izi Google tarafinda tanimli degil
-      if (e.code == "sign_in_failed" && e.message != null && e.message!.contains("10")) {
-        throw ApiHata(0, "Google girisi bu surumde tanimli degil. E-posta koduyla girebilirsin.");
-      }
-      throw ApiHata(0, "Google girisi yapilamadi. E-posta koduyla girebilirsin.");
+      // Ham kodu gosteriyoruz ki sorun tesbit edilebilsin (10 = DEVELOPER_ERROR).
+      throw ApiHata(0,
+          "Google girisi yapilamadi. E-posta koduyla girebilirsin.\n[${_kisalt("${e.code}: ${e.message ?? ""}")}]");
+    } catch (e) {
+      throw ApiHata(0, "Google girisi yapilamadi.\n[${_kisalt(e.toString())}]");
     }
     if (hesap == null) return null; // kullanici vazgecti
 
     final kimlik = await hesap.authentication;
     final idToken = kimlik.idToken;
     if (idToken == null || idToken.isEmpty) {
-      throw ApiHata(0, "Google kimligi alinamadi. Tekrar deneyin.");
+      throw ApiHata(0, "Google kimligi alinamadi (idToken bos). Tekrar deneyin.");
     }
 
     return Api.googleGiris(idToken);
