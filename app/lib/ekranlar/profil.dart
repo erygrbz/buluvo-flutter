@@ -1,5 +1,8 @@
+import "dart:convert";
+
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
+import "package:image_picker/image_picker.dart";
 import "../api.dart";
 import "../google_giris.dart";
 import "../tema.dart";
@@ -19,6 +22,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   Map<String, dynamic>? _veri;
   bool _yukleniyor = true;
   String? _hata;
+  bool _fotoIsliyor = false;
 
   @override
   void initState() {
@@ -87,6 +91,155 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     }
   }
 
+  Future<void> _fotoEkle() async {
+    if (_fotoIsliyor) return;
+    final secici = ImagePicker();
+    final dosya = await secici.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 82,
+    );
+    if (dosya == null) return;
+
+    setState(() => _fotoIsliyor = true);
+    try {
+      final bayt = await dosya.readAsBytes();
+      if (bayt.lengthInBytes > 8 * 1024 * 1024) {
+        if (mounted) blvBildir(context, "Fotograf en fazla 8 MB olabilir.", hata: true);
+        return;
+      }
+      await Api.fotoYukle(base64Encode(bayt));
+      await _getir();
+      if (mounted) blvBildir(context, "Fotograf eklendi.");
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Fotograf yuklenemedi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _fotoIsliyor = false);
+    }
+  }
+
+  Future<void> _fotoSil(String id) async {
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (b) => AlertDialog(
+        title: const Text("Fotografi sil"),
+        content: const Text("Bu fotograf profilinden kaldirilacak. Emin misin?"),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD1365A)),
+            onPressed: () => Navigator.pop(b, true),
+            child: const Text("Sil"),
+          ),
+        ],
+      ),
+    );
+    if (onay != true) return;
+    setState(() => _fotoIsliyor = true);
+    try {
+      await Api.fotoSil(id);
+      await _getir();
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Fotograf silinemedi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _fotoIsliyor = false);
+    }
+  }
+
+  Widget _fotoSeridi(List fotolar) {
+    return SizedBox(
+      height: 112,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final f in fotolar) _fotoKutusu(f as Map),
+          _ekleKutusu(fotolar.length),
+        ],
+      ),
+    );
+  }
+
+  Widget _fotoKutusu(Map f) {
+    final url = Api.fotoUrl(f["storage_key"]);
+    final bekliyor = (f["status"] ?? "") == "pending";
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 88,
+              height: 112,
+              child: url == null
+                  ? Container(color: blvCizgi)
+                  : CachedNetworkImage(imageUrl: url, fit: BoxFit.cover),
+            ),
+          ),
+          if (bekliyor)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                color: Colors.black54,
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: const Text("onay bekliyor",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 9)),
+              ),
+            ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: InkWell(
+              onTap: _fotoIsliyor ? null : () => _fotoSil(f["id"].toString()),
+              child: Container(
+                decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                padding: const EdgeInsets.all(3),
+                child: const Icon(Icons.close, size: 15, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ekleKutusu(int adet) {
+    if (adet >= 9) return const SizedBox.shrink();
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: _fotoIsliyor ? null : _fotoEkle,
+      child: Container(
+        width: 88,
+        height: 112,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: blvCizgi, width: 1.5),
+        ),
+        child: _fotoIsliyor
+            ? const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+            : const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add_a_photo_outlined, color: blvMor),
+                  SizedBox(height: 6),
+                  Text("Fotograf\nekle",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: blvGri, height: 1.2)),
+                ],
+              ),
+      ),
+    );
+  }
+
   Future<void> _duzenle(Map<String, dynamic> profil) async {
     final sonuc = await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: (_) => ProfilDuzenleEkrani(profil: profil)));
@@ -131,6 +284,8 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
                 : null,
           ),
         ),
+        const SizedBox(height: 16),
+        _fotoSeridi(fotolar),
         const SizedBox(height: 14),
         Center(
           child: Text(
