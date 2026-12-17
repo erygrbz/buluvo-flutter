@@ -1,5 +1,6 @@
 import "dart:async";
 import "package:flutter/material.dart";
+
 import "../api.dart";
 import "../tema.dart";
 import "deste.dart";
@@ -7,8 +8,8 @@ import "kesfet.dart";
 import "sohbetler.dart";
 import "profil.dart";
 
-/// Alt menulu ana kabuk. Sekmeler arasi gecis anlik —
-/// eski WebView kabugunda her gecis tam sayfa yuklemesiydi.
+/// Alt menulu ana kabuk. Menu buluvo.com ile ayni:
+/// Kaydir / Kesfet / Begeniler / Sohbet / Profil, pembe aktif renk, sayac rozetleri.
 class Kabuk extends StatefulWidget {
   final VoidCallback cikisYapildi;
   const Kabuk({super.key, required this.cikisYapildi});
@@ -21,6 +22,7 @@ class _KabukDurum extends State<Kabuk> {
   int _sekme = 0;
   final _sohbetAnahtar = GlobalKey<SohbetlerEkraniDurum>();
   final _kesfetAnahtar = GlobalKey<KesfetEkraniDurum>();
+  final _begeniAnahtar = GlobalKey<BegenilerDurum>();
   Timer? _rozetSaat;
   int _mesajRozet = 0;
   int _begeniRozet = 0;
@@ -51,52 +53,229 @@ class _KabukDurum extends State<Kabuk> {
     }
   }
 
+  void _sekmeSec(int i) {
+    setState(() => _sekme = i);
+    if (i == 1) _kesfetAnahtar.currentState?.yenile();
+    if (i == 2) _begeniAnahtar.currentState?.yenile();
+    if (i == 3) {
+      _sohbetAnahtar.currentState?.yenile();
+      _rozetleriGetir();
+    }
+  }
+
   @override
   Widget build(BuildContext baglam) {
     final sayfalar = [
       const DesteEkrani(),
       KesfetEkrani(key: _kesfetAnahtar),
+      BegenilerEkrani(key: _begeniAnahtar),
       SohbetlerEkrani(key: _sohbetAnahtar),
       ProfilEkrani(cikisYapildi: widget.cikisYapildi),
     ];
+
     return Scaffold(
+      backgroundColor: blvZemin,
       body: IndexedStack(index: _sekme, children: sayfalar),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _sekme,
-        onDestinationSelected: (i) {
-          setState(() => _sekme = i);
-          if (i == 1) _kesfetAnahtar.currentState?.yenile();
-          if (i == 2) {
-            _sohbetAnahtar.currentState?.yenile();
-            _rozetleriGetir();
-          }
-        },
-        indicatorColor: blvMor.withValues(alpha: 0.14),
-        destinations: [
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: _begeniRozet > 0,
-              label: Text("$_begeniRozet"),
-              child: const Icon(Icons.style_outlined),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: blvCizgi)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              children: [
+                _sekmeDugme(0, Icons.favorite, Icons.favorite_border, "Kaydir"),
+                _sekmeDugme(1, Icons.explore, Icons.explore_outlined, "Kesfet"),
+                _sekmeDugme(2, Icons.favorite, Icons.favorite_border, "Begeniler",
+                    rozet: _begeniRozet),
+                _sekmeDugme(3, Icons.chat_bubble, Icons.chat_bubble_outline, "Sohbet",
+                    rozet: _mesajRozet),
+                _sekmeDugme(4, Icons.person, Icons.person_outline, "Profil"),
+              ],
             ),
-            selectedIcon: const Icon(Icons.style),
-            label: "Kaydir",
           ),
-          const NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view),
-              label: "Kesfet"),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: _mesajRozet > 0,
-              label: Text("$_mesajRozet"),
-              child: const Icon(Icons.forum_outlined),
+        ),
+      ),
+    );
+  }
+
+  Widget _sekmeDugme(int i, IconData dolu, IconData bos, String etiket, {int rozet = 0}) {
+    final aktif = _sekme == i;
+    final renk = aktif ? blvPembe : blvSolukGri;
+    return Expanded(
+      child: InkWell(
+        onTap: () => _sekmeSec(i),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(aktif ? dolu : bos, color: renk, size: 23),
+                if (rozet > 0)
+                  Positioned(
+                    right: -9,
+                    top: -5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      constraints: const BoxConstraints(minWidth: 17),
+                      decoration: BoxDecoration(
+                        color: blvPembe,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        rozet > 99 ? "99+" : "$rozet",
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            selectedIcon: const Icon(Icons.forum),
-            label: "Mesajlar",
+            const SizedBox(height: 3),
+            Text(
+              etiket,
+              style: TextStyle(
+                color: renk,
+                fontSize: 11,
+                fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Beni begenenler — sitedeki "Begeniler" sekmesinin karsiligi.
+class BegenilerEkrani extends StatefulWidget {
+  const BegenilerEkrani({super.key});
+
+  @override
+  State<BegenilerEkrani> createState() => BegenilerDurum();
+}
+
+class BegenilerDurum extends State<BegenilerEkrani> {
+  List<dynamic> _liste = const [];
+  bool _yukleniyor = true;
+  String? _hata;
+
+  @override
+  void initState() {
+    super.initState();
+    yenile();
+  }
+
+  Future<void> yenile() async {
+    try {
+      final d = await Api.begenenler();
+      if (mounted) {
+        setState(() {
+          _liste = (d["kisiler"] as List?) ?? const [];
+          _yukleniyor = false;
+          _hata = null;
+        });
+      }
+    } on ApiHata catch (e) {
+      // Sunucuda uc henuz yoksa bos liste gibi davran
+      if (mounted) {
+        setState(() {
+          _hata = e.kod == 404 ? null : e.mesaj;
+          _liste = const [];
+          _yukleniyor = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() { _hata = "Baglanti kurulamadi."; _yukleniyor = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext baglam) {
+    return Scaffold(
+      backgroundColor: blvZemin,
+      appBar: AppBar(title: const Text("Seni begenenler")),
+      body: _yukleniyor
+          ? const Center(child: CircularProgressIndicator())
+          : _hata != null
+              ? Center(child: Text(_hata!, style: const TextStyle(color: blvGri)))
+              : _liste.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Text(
+                          "Henuz kimse seni begenmemis.\nKaydir sekmesinde profilleri gezerek baslayabilirsin.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: blvGri, height: 1.5),
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: yenile,
+                      child: GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.74,
+                        ),
+                        itemCount: _liste.length,
+                        itemBuilder: (_, i) => _kart(_liste[i] as Map),
+                      ),
+                    ),
+    );
+  }
+
+  Widget _kart(Map k) {
+    final foto = Api.fotoUrl(k["foto"]);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: blvCizgi),
+        boxShadow: blvGolge(y: 4, bulanik: 12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: foto == null
+                ? Container(
+                    color: blvYuzey,
+                    child: const Icon(Icons.person, size: 48, color: blvSolukGri),
+                  )
+                : Image.network(foto, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                          color: blvYuzey,
+                          child: const Icon(Icons.person, size: 48, color: blvSolukGri),
+                        )),
           ),
-          const NavigationDestination(
-              icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: "Profil"),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "${k["ad"] ?? ""}${k["yas"] != null ? ", ${k["yas"]}" : ""}",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                ),
+                if (k["sehir"] != null)
+                  Text(k["sehir"].toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: blvGri, fontSize: 12.5)),
+              ],
+            ),
+          ),
         ],
       ),
     );
