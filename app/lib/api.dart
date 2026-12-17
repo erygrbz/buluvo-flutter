@@ -172,6 +172,10 @@ class Api {
   static Future<Map<String, dynamic>> cihazSil(String token) =>
       post("/v1/bildirim/cihaz-sil", {"token": token});
   static Future<Map<String, dynamic>> okunmamis() => get("/v1/okunmamis");
+
+  /// Beni begenenler (henuz karsilik verilmemis olanlar)
+  static Future<Map<String, dynamic>> begenenler() => get("/v1/begenenler");
+
   static Future<Map<String, dynamic>> jeton() => get("/v1/jeton");
 
   /// Play Store satin almasini sunucuda dogrular ve jetonu hesaba yazar.
