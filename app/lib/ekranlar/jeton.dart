@@ -91,6 +91,7 @@ class _JetonDurum extends State<JetonEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Jetonlarim")),
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
@@ -112,7 +113,7 @@ class _JetonDurum extends State<JetonEkrani> {
                             Text("${_d!["jeton"] ?? 0}",
                                 style: TextStyle(
                                     fontSize: 44, fontWeight: FontWeight.w800, color: blvMor)),
-                            const Text("jeton", style: TextStyle(color: Colors.black54)),
+                            const Text("jeton", style: TextStyle(color: blvGri)),
                           ],
                         ),
                       ),
@@ -126,7 +127,7 @@ class _JetonDurum extends State<JetonEkrani> {
                           padding: EdgeInsets.only(top: 4),
                           child: Text(
                             "Satin alma icin Google Play gerekli.",
-                            style: TextStyle(color: Colors.black54, fontSize: 12),
+                            style: TextStyle(color: blvGri, fontSize: 12),
                           ),
                         ),
                       const SizedBox(height: 24),
@@ -136,7 +137,7 @@ class _JetonDurum extends State<JetonEkrani> {
                       if ((_d!["hareketler"] as List? ?? const []).isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text("Henuz hareket yok.", style: TextStyle(color: Colors.black54)),
+                          child: Text("Henuz hareket yok.", style: TextStyle(color: blvGri)),
                         ),
                       for (final h in (_d!["hareketler"] as List? ?? const []))
                         ListTile(
