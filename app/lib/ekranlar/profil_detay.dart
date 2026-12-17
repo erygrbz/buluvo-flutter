@@ -99,6 +99,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     }
     if (_hata != null || _d == null) {
       return Scaffold(
+        backgroundColor: blvZemin,
         appBar: AppBar(),
         body: Center(child: Text(_hata ?? "Profil acilamadi.")),
       );
@@ -108,6 +109,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     final ilgiler = (_d!["ilgiler"] as List?) ?? const [];
 
     return Scaffold(
+      backgroundColor: blvZemin,
       appBar: AppBar(
         title: Text("${p["first_name"] ?? ""}"),
         actions: [
@@ -156,7 +158,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       [p["city"], p["district"]].where((x) => (x ?? "").toString().isNotEmpty).join(" / "),
-                      style: const TextStyle(color: Colors.black54),
+                      style: const TextStyle(color: blvGri),
                     ),
                   ),
                 if ((p["bio"] ?? "").toString().isNotEmpty) ...[
@@ -199,7 +201,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(baslik, style: const TextStyle(color: Colors.black54))),
+          SizedBox(width: 120, child: Text(baslik, style: const TextStyle(color: blvGri))),
           Expanded(child: Text(d)),
         ],
       ),
