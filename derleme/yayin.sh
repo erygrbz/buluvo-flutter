@@ -123,7 +123,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 B = 512
-duraklar = [(0.0, (0x8B, 0x5C, 0xF6)), (0.55, (0xD9, 0x46, 0xA6)), (1.0, (0xEC, 0x48, 0x99))]
+duraklar = [(0.0, (0xFF, 0x6B, 0xA8)), (0.50, (0xF2, 0x54, 0x9D)), (1.0, (0xD8, 0x3E, 0x9E))]
 
 def renk(t):
     for i in range(len(duraklar) - 1):
@@ -179,6 +179,11 @@ M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
 grep -q POST_NOTIFICATIONS "$M" || sed -i \
   's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$M"
+# Konum izinleri: geolocator bunlari kendi eklemiyor, uygulamanin bildirmesi gerekiyor.
+grep -q ACCESS_COARSE_LOCATION "$M" || sed -i \
+  's|<application|<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' "$M"
+grep -q ACCESS_FINE_LOCATION "$M" || sed -i \
+  's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application|' "$M"
 grep -q default_notification_channel_id "$M" || sed -i \
   's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' "$M"
 
