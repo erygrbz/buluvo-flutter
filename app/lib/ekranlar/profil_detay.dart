@@ -2,6 +2,7 @@ import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
+import "sohbet.dart";
 
 /// Baska bir uyenin profili: fotograflar, bilgiler, engelle ve sikayet.
 class ProfilDetayEkrani extends StatefulWidget {
@@ -92,6 +93,47 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     }
   }
 
+  bool _islemde = false;
+
+  Future<void> _begen() async {
+    if (_islemde) return;
+    setState(() => _islemde = true);
+    try {
+      final d = await Api.begen(widget.uyeId);
+      if (!mounted) return;
+      blvBildir(context, d["eslesme"] == true ? "Eslestiniz!" : "Begenin gonderildi.");
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Begeni gonderilemedi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _islemde = false);
+    }
+  }
+
+  Future<void> _mesaj(String ad, String? foto, bool mavi) async {
+    if (_islemde) return;
+    setState(() => _islemde = true);
+    try {
+      final d = await Api.sohbetBaslat(widget.uyeId);
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+        builder: (_) => SohbetEkrani(
+          sohbetId: d["sohbet"].toString(),
+          baslik: ad,
+          foto: foto,
+          mavi: mavi,
+        ),
+      ));
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _islemde = false);
+    }
+  }
+
   @override
   Widget build(BuildContext baglam) {
     if (_yukleniyor) {
@@ -122,6 +164,41 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
           ),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: BlvGecisButon(
+                  metin: "Begen",
+                  yukseklik: 50,
+                  basinca: _islemde ? null : _begen,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: _islemde
+                        ? null
+                        : () => _mesaj(
+                              (p["first_name"] ?? "Sohbet").toString(),
+                              fotolar.isNotEmpty
+                                  ? Api.fotoUrl((fotolar.first as Map)["storage_key"])
+                                  : null,
+                              p["verified_at"] != null,
+                            ),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: const Text("Mesaj"),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: ListView(
         children: [
           if (fotolar.isNotEmpty)
@@ -149,7 +226,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
                     ),
                     if (p["verified_at"] != null) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.verified, color: blvMor, size: 20),
+                      Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 20),
                     ],
                   ],
                 ),
