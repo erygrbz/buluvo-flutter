@@ -6,7 +6,7 @@ import "package:shared_preferences/shared_preferences.dart";
 /// yalnizca veri tasinir; ekranlari Flutter cizer.
 const String kApiTaban = "https://api.buluvo.com";
 
-/// Fotograflar hala mevcut sunucudan servis ediliyor.
+/// Fotograflar mevcut sunucudan servis ediliyor: /foto/<fotograf-id>
 const String kFotoTaban = "https://buluvo.com/foto";
 
 class ApiHata implements Exception {
@@ -221,6 +221,13 @@ class Api {
   static Future<Map<String, dynamic>> fotoYukle(String base64Veri) =>
       post("/v1/foto", {"veri": base64Veri});
   static Future<Map<String, dynamic>> fotoSil(String id) => post("/v1/foto/sil", {"id": id});
+
+  /// Kesfet/profil ekranindan dogrudan sohbet acar (eslesme sarti yok).
+  static Future<Map<String, dynamic>> sohbetBaslat(String hedef) =>
+      post("/v1/sohbet/baslat", {"hedef": hedef});
+
+  /// Il ve ilce listesi (sunucudan, bir kez indirilir).
+  static Future<Map<String, dynamic>> yerler() => get("/v1/yerler");
 
   // --- boost ---
   static Future<Map<String, dynamic>> boostDurum() => get("/v1/boost");

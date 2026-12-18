@@ -3,8 +3,10 @@ import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
 import "profil_detay.dart";
+import "sohbet.dart";
 
 /// Kesfet: son eklenen onayli fotograflardan izgara.
+/// Her karttan dogrudan begeni gonderilebilir veya sohbet acilabilir.
 class KesfetEkrani extends StatefulWidget {
   const KesfetEkrani({super.key});
 
@@ -16,6 +18,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
   List<dynamic> _kisiler = const [];
   bool _yukleniyor = true;
   String? _hata;
+  String? _islemdeki;
 
   @override
   void initState() {
@@ -39,6 +42,51 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     }
   }
 
+  Future<void> _begen(Map<String, dynamic> k) async {
+    final id = k["id"].toString();
+    if (_islemdeki != null) return;
+    setState(() => _islemdeki = id);
+    try {
+      final d = await Api.begen(id);
+      if (!mounted) return;
+      if (d["eslesme"] == true && d["sohbet"] != null) {
+        blvBildir(context, "${k["ad"] ?? "Bu kisi"} ile eslestiniz!");
+      } else {
+        blvBildir(context, "Begenin gonderildi.");
+      }
+      setState(() => _kisiler = _kisiler.where((x) => (x as Map)["id"].toString() != id).toList());
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Begeni gonderilemedi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _islemdeki = null);
+    }
+  }
+
+  Future<void> _mesaj(Map<String, dynamic> k) async {
+    final id = k["id"].toString();
+    if (_islemdeki != null) return;
+    setState(() => _islemdeki = id);
+    try {
+      final d = await Api.sohbetBaslat(id);
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => SohbetEkrani(
+          sohbetId: d["sohbet"].toString(),
+          baslik: (k["ad"] ?? "Sohbet").toString(),
+          foto: Api.fotoUrl(k["foto"]),
+        ),
+      ));
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _islemdeki = null);
+    }
+  }
+
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
@@ -53,7 +101,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                   : RefreshIndicator(
                       onRefresh: yenile,
                       child: GridView.builder(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 3,
                           mainAxisSpacing: 8,
@@ -80,6 +128,20 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
         ),
       );
 
+  Widget _kucukDugme(IconData simge, Color renk, VoidCallback? basinca) => Material(
+        color: Colors.black.withValues(alpha: 0.55),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: basinca,
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: Icon(simge, size: 15, color: basinca == null ? blvSolukGri : renk),
+          ),
+        ),
+      );
+
   Widget _kutu(Map<String, dynamic> k) {
     final url = Api.fotoUrl(k["foto"]);
     return InkWell(
@@ -95,11 +157,11 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
               CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => Container(color: const Color(0xFFEFEAF5)),
-                errorWidget: (_, __, ___) => Container(color: const Color(0xFFEFEAF5)),
+                placeholder: (_, __) => Container(color: blvYuzey),
+                errorWidget: (_, __, ___) => Container(color: blvYuzey),
               )
             else
-              Container(color: const Color(0xFFEFEAF5)),
+              Container(color: blvYuzey),
             Positioned(
               left: 0,
               right: 0,
@@ -119,6 +181,25 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
                 ),
+              ),
+            ),
+            Positioned(
+              right: 6,
+              bottom: 28,
+              child: Column(
+                children: [
+                  _kucukDugme(
+                    Icons.favorite,
+                    blvPembe,
+                    _islemdeki == k["id"].toString() ? null : () => _begen(k),
+                  ),
+                  const SizedBox(height: 6),
+                  _kucukDugme(
+                    Icons.chat_bubble,
+                    blvMor,
+                    _islemdeki == k["id"].toString() ? null : () => _mesaj(k),
+                  ),
+                ],
               ),
             ),
             if (k["model"] == true)
