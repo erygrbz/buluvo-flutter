@@ -8,8 +8,8 @@ import "kesfet.dart";
 import "sohbetler.dart";
 import "profil.dart";
 
-/// Alt menulu ana kabuk: Kaydir / Kesfet / Begeniler / Sohbet / Profil.
-/// Menu koyu yuzen serit halinde, aktif sekme pembe.
+/// Alt menulu ana kabuk. Menu buluvo.com ile ayni:
+/// Kaydir / Kesfet / Begeniler / Sohbet / Profil, pembe aktif renk, sayac rozetleri.
 class Kabuk extends StatefulWidget {
   final VoidCallback cikisYapildi;
   const Kabuk({super.key, required this.cikisYapildi});
@@ -20,6 +20,9 @@ class Kabuk extends StatefulWidget {
 
 class _KabukDurum extends State<Kabuk> {
   int _sekme = 0;
+  /// Her sekmenin kendi gezinme yigini — ic ekranlar acilinca alt menu kaybolmaz.
+  final List<GlobalKey<NavigatorState>> _gezgin =
+      List.generate(5, (_) => GlobalKey<NavigatorState>());
   final _sohbetAnahtar = GlobalKey<SohbetlerEkraniDurum>();
   final _kesfetAnahtar = GlobalKey<KesfetEkraniDurum>();
   final _begeniAnahtar = GlobalKey<BegenilerDurum>();
@@ -54,6 +57,11 @@ class _KabukDurum extends State<Kabuk> {
   }
 
   void _sekmeSec(int i) {
+    // Ayni sekmeye tekrar basilirsa o sekmenin ic ekranlarindan koke doner.
+    if (i == _sekme) {
+      _gezgin[i].currentState?.popUntil((r) => r.isFirst);
+      return;
+    }
     setState(() => _sekme = i);
     if (i == 1) _kesfetAnahtar.currentState?.yenile();
     if (i == 2) _begeniAnahtar.currentState?.yenile();
@@ -73,9 +81,34 @@ class _KabukDurum extends State<Kabuk> {
       ProfilEkrani(cikisYapildi: widget.cikisYapildi),
     ];
 
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (gitti, _) {
+        if (gitti) return;
+        final g = _gezgin[_sekme].currentState;
+        if (g != null && g.canPop()) {
+          g.pop();
+        } else if (_sekme != 0) {
+          setState(() => _sekme = 0);
+        }
+      },
+      child: _govde(sayfalar),
+    );
+  }
+
+  Widget _govde(List<Widget> sayfalar) {
     return Scaffold(
       backgroundColor: blvZemin,
-      body: IndexedStack(index: _sekme, children: sayfalar),
+      body: IndexedStack(
+        index: _sekme,
+        children: [
+          for (var i = 0; i < sayfalar.length; i++)
+            Navigator(
+              key: _gezgin[i],
+              onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => sayfalar[i]),
+            ),
+        ],
+      ),
       extendBody: true,
       bottomNavigationBar: SafeArea(
         top: false,
@@ -111,7 +144,6 @@ class _KabukDurum extends State<Kabuk> {
     final renk = aktif ? blvPembe : blvSolukGri;
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
         onTap: () => _sekmeSec(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -157,7 +189,7 @@ class _KabukDurum extends State<Kabuk> {
   }
 }
 
-/// Beni begenenler sekmesi.
+/// Beni begenenler — sitedeki "Begeniler" sekmesinin karsiligi.
 class BegenilerEkrani extends StatefulWidget {
   const BegenilerEkrani({super.key});
 
