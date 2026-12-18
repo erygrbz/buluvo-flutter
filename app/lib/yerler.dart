@@ -1,8 +1,10 @@
 import "dart:math" as matematik;
 
 import "package:flutter/material.dart";
-import "package:geocoding/geocoding.dart";
+import "dart:convert";
+
 import "package:geolocator/geolocator.dart";
+import "package:http/http.dart" as ag;
 
 import "api.dart";
 import "tema.dart";
@@ -66,6 +68,29 @@ class Yerler {
     for (final t in ilceler(il)) {
       final k = anahtar(t);
       if (k == a || a.startsWith(k) || a.endsWith(k)) return t;
+    }
+    return null;
+  }
+
+  /// Koordinattan ilce cozumlemesi (acik adres servisi). Basarisiz olursa null.
+  static Future<String?> ilceCoz(double enlem, double boylam, String il) async {
+    try {
+      final u = Uri.parse("https://nominatim.openstreetmap.org/reverse"
+          "?format=jsonv2&zoom=10&addressdetails=1&accept-language=tr"
+          "&lat=$enlem&lon=$boylam");
+      final y = await ag
+          .get(u, headers: {"User-Agent": "Buluvo/1.0 (https://buluvo.com)"})
+          .timeout(const Duration(seconds: 10));
+      if (y.statusCode != 200) return null;
+      final g = jsonDecode(y.body);
+      if (g is! Map) return null;
+      final a = (g["address"] as Map?) ?? const {};
+      for (final alan in ["town", "county", "district", "city_district", "suburb", "municipality", "city"]) {
+        final e = ilceEsle(il, a[alan]?.toString());
+        if (e != null) return e;
+      }
+    } catch (_) {
+      // adres servisi yoksa yalnizca il ile devam
     }
     return null;
   }
@@ -137,27 +162,8 @@ class Yerler {
       return KonumSonuc.hata("Il listesi alinamadi. Internetini kontrol et.");
     }
 
-    // Once adres cozumlemesi: il VE ilce birlikte gelsin.
-    String? il;
-    String? ilce;
-    try {
-      final adresler = await placemarkFromCoordinates(k.latitude, k.longitude)
-          .timeout(const Duration(seconds: 12));
-      for (final a in adresler) {
-        il ??= Yerler.ilEsle(a.administrativeArea);
-        il ??= Yerler.ilEsle(a.locality);
-        if (il != null) {
-          ilce ??= Yerler.ilceEsle(il, a.subAdministrativeArea);
-          ilce ??= Yerler.ilceEsle(il, a.locality);
-          ilce ??= Yerler.ilceEsle(il, a.subLocality);
-          if (ilce != null) break;
-        }
-      }
-    } catch (_) {
-      // adres servisi yoksa yalnizca il ile devam
-    }
-
-    il ??= enYakinIl(k.latitude, k.longitude);
+    final il = enYakinIl(k.latitude, k.longitude);
+    final ilce = il == null ? null : await ilceCoz(k.latitude, k.longitude, il);
     if (il == null) {
       return KonumSonuc.hata("Konumun Turkiye disinda gorunuyor. Ili listeden sec.");
     }
