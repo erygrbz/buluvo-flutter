@@ -114,17 +114,10 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
             style: TextStyle(fontWeight: kalin ? FontWeight.w800 : FontWeight.w600),
           ),
         ),
-        if (kisi["model"] == true)
-          Container(
-            margin: const EdgeInsets.only(left: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: blvMor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Text("Buluvo Ekibi",
-                style: TextStyle(fontSize: 10, color: blvMor, fontWeight: FontWeight.w700)),
-          ),
+        if (kisi["model"] == true || kisi["dogrulanmis"] == true) ...[
+          const SizedBox(width: 5),
+          const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 17),
+        ],
       ]),
       subtitle: Text(
         _onizleme(s),
@@ -145,11 +138,12 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
             )
           : null,
       onTap: () async {
-        await Navigator.of(context).push(MaterialPageRoute(
+        await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
           builder: (_) => SohbetEkrani(
             sohbetId: s["id"].toString(),
             baslik: (kisi["ad"] ?? "Sohbet").toString(),
             foto: foto,
+            mavi: kisi["model"] == true || kisi["dogrulanmis"] == true,
           ),
         ));
         yenile();
