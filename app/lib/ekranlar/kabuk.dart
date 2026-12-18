@@ -110,9 +110,9 @@ class _KabukDurum extends State<Kabuk> {
             ),
         ],
       ),
-      // Alt menu yalnizca Kaydir sekmesinde icerigin uzerine biner;
-      // diger sekmelerde icerigin altinda kalir ki dugmeler gizlenmesin.
-      extendBody: _sekme == 0,
+      // Alt menu hicbir sekmede icerigin uzerine binmez: boylece hangi
+      // cihaz olursa olsun dugmelerin ustunu kapatmasi mumkun degil.
+      extendBody: false,
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
