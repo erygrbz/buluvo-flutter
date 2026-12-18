@@ -20,6 +20,8 @@ class ProfilEkrani extends StatefulWidget {
 
 class _ProfilEkraniDurum extends State<ProfilEkrani> {
   Map<String, dynamic>? _veri;
+  /// Kendi fotograflarim — onay bekleyenler dahil (/v1/foto).
+  List<dynamic> _fotolar = const [];
   bool _yukleniyor = true;
   String? _hata;
   bool _fotoIsliyor = false;
@@ -33,8 +35,17 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   Future<void> _getir() async {
     try {
       final d = await Api.ben();
+      List<dynamic> fotolar = (d["fotograflar"] as List?) ?? const [];
+      try {
+        // /v1/foto onay bekleyenleri de dondurur; yeni eklenen foto hemen gorunsun.
+        final f = await Api.fotoListe();
+        final liste = (f["fotograflar"] as List?) ?? (f["fotolar"] as List?);
+        if (liste != null) fotolar = liste;
+      } catch (_) {
+        // uc yoksa /v1/ben listesiyle devam
+      }
       if (!mounted) return;
-      setState(() { _veri = d; _yukleniyor = false; _hata = null; });
+      setState(() { _veri = d; _fotolar = fotolar; _yukleniyor = false; _hata = null; });
     } on ApiHata catch (h) {
       if (!mounted) return;
       setState(() { _yukleniyor = false; _hata = h.mesaj; });
@@ -111,7 +122,9 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
       }
       await Api.fotoYukle(base64Encode(bayt));
       await _getir();
-      if (mounted) blvBildir(context, "Fotograf eklendi.");
+      if (mounted) {
+        blvBildir(context, "Fotograf eklendi. Onaylanana kadar yalnizca sen gorursun.");
+      }
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
@@ -165,7 +178,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   }
 
   Widget _fotoKutusu(Map f) {
-    final url = Api.fotoUrl(f["storage_key"]);
+    final url = Api.fotoUrl(f["storage_key"] ?? f["id"]);
     final bekliyor = (f["status"] ?? "") == "pending";
     return Padding(
       padding: const EdgeInsets.only(right: 10),
@@ -178,7 +191,16 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
               height: 112,
               child: url == null
                   ? Container(color: blvCizgi)
-                  : CachedNetworkImage(imageUrl: url, fit: BoxFit.cover),
+                  : CachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: blvYuzey),
+                      errorWidget: (_, __, ___) => Container(
+                        color: blvYuzey,
+                        child: const Icon(Icons.image_not_supported_outlined,
+                            color: blvSolukGri, size: 22),
+                      ),
+                    ),
             ),
           ),
           if (bekliyor)
@@ -189,7 +211,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
               child: Container(
                 color: Colors.black54,
                 padding: const EdgeInsets.symmetric(vertical: 2),
-                child: const Text("onay bekliyor",
+                child: const Text("inceleniyor",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 9)),
               ),
@@ -220,7 +242,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         width: 88,
         height: 112,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: blvYuzey,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: blvCizgi, width: 1.5),
         ),
@@ -229,7 +251,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
             : const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_a_photo_outlined, color: blvMor),
+                  Icon(Icons.add_a_photo_outlined, color: blvPembe),
                   SizedBox(height: 6),
                   Text("Fotograf\nekle",
                       textAlign: TextAlign.center,
@@ -265,14 +287,16 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     }
     final d = _veri!;
     final profil = (d["profil"] as Map?)?.cast<String, dynamic>() ?? {};
-    final fotolar = (d["fotograflar"] as List?) ?? const [];
+    final fotolar = _fotolar;
     final ilkFoto = fotolar.isNotEmpty
-        ? Api.fotoUrl((fotolar.first as Map)["storage_key"])
+        ? Api.fotoUrl((fotolar.first as Map)["storage_key"] ?? (fotolar.first as Map)["id"])
         : null;
     final jeton = (d["jeton"] as num?)?.toInt() ?? 0;
+    final bekleyen = fotolar.where((f) => (f as Map)["status"] == "pending").length;
+    final onayli = fotolar.length - bekleyen;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
         Center(
           child: CircleAvatar(
@@ -306,24 +330,24 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const JetonEkrani())),
           child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: blvGecis,
-            borderRadius: BorderRadius.circular(18),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: blvGecis,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(children: [
+              const Icon(Icons.toll, color: Colors.white),
+              const SizedBox(width: 10),
+              const Text("Jeton bakiyen",
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              const Spacer(),
+              Text("$jeton",
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: Colors.white70),
+            ]),
           ),
-          child: Row(children: [
-            const Icon(Icons.toll, color: Colors.white),
-            const SizedBox(width: 10),
-            const Text("Jeton bakiyen",
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-            const Spacer(),
-            Text("$jeton",
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: Colors.white70),
-          ]),
-        ),
         ),
         const SizedBox(height: 20),
         if ((profil["bio"] ?? "").toString().isNotEmpty) ...[
@@ -332,7 +356,8 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           Text(profil["bio"].toString(), style: const TextStyle(color: blvLacivert)),
           const SizedBox(height: 20),
         ],
-        _bilgi("Fotograf", "${fotolar.length} onayli"),
+        _bilgi("Fotograf",
+            bekleyen > 0 ? "$onayli onayli, $bekleyen inceleniyor" : "$onayli onayli"),
         _bilgi("Profil doluluk", "%${profil["completeness"] ?? 0}"),
         if (profil["intent"] != null) _bilgi("Niyet", profil["intent"].toString()),
         const SizedBox(height: 24),
