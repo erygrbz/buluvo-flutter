@@ -296,7 +296,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     final onayli = fotolar.length - bekleyen;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
         Center(
           child: CircleAvatar(
