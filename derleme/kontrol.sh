@@ -163,6 +163,11 @@ M=android/app/src/main/AndroidManifest.xml
 sed -i 's/android:label="[^"]*"/android:label="Buluvo"/' "$M"
 grep -q POST_NOTIFICATIONS "$M" || sed -i \
   's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' "$M"
+# Konum izinleri: geolocator bunlari kendi eklemiyor, uygulamanin bildirmesi gerekiyor.
+grep -q ACCESS_COARSE_LOCATION "$M" || sed -i \
+  's|<application|<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' "$M"
+grep -q ACCESS_FINE_LOCATION "$M" || sed -i \
+  's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application|' "$M"
 
 # --- Firebase (kontrol icin bos google-services.json) ---
 python3 - <<'PY'
