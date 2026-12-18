@@ -2,7 +2,7 @@ import "package:flutter/material.dart";
 import "package:google_fonts/google_fonts.dart";
 
 /// Buluvo tasarim dili — koyu tema (uygulamanin kendi gorunumu).
-const Color blvMor = Color(0xFFA855F7);      // mesaj dugmesi gecisi
+const Color blvMor = Color(0xFFB4245F);      // mesaj dugmesi (koyu gul)
 const Color blvOrta = Color(0xFFD83E9E);     // gecisin ortasi
 const Color blvPembe = Color(0xFFF2549D);    // vurgu / aktif sekme
 const Color blvLacivert = Color(0xFFFFFFFF); // ana metin (koyu zeminde beyaz)
@@ -40,8 +40,8 @@ ThemeData blvTema() {
   final taban = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: blvMor,
-      primary: blvMor,
+      seedColor: blvPembe,
+      primary: blvPembe,
       secondary: blvPembe,
       brightness: Brightness.dark,
     ),

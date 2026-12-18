@@ -1,7 +1,7 @@
 name: buluvo
 description: Buluvo - arkadaslik ve sohbet uygulamasi
 publish_to: "none"
-version: 3.3.0+1108
+version: 3.4.0+1109
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -19,6 +19,7 @@ dependencies:
   google_fonts: ^6.2.1
   google_sign_in: ^6.2.2
   image_picker: ^1.1.2
+  geolocator: ^13.0.2
 
 dev_dependencies:
   flutter_test:
