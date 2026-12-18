@@ -37,10 +37,22 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
       final d = await Api.ben();
       List<dynamic> fotolar = (d["fotograflar"] as List?) ?? const [];
       try {
-        // /v1/foto onay bekleyenleri de dondurur; yeni eklenen foto hemen gorunsun.
+        // /v1/foto onay bekleyenleri de dondurur. Iki listeyi birlestiriyoruz:
+        // bos ya da eksik donerse /v1/ben listesi kaybolmasin.
         final f = await Api.fotoListe();
-        final liste = (f["fotograflar"] as List?) ?? (f["fotolar"] as List?);
-        if (liste != null) fotolar = liste;
+        final liste = (f["fotograflar"] as List?) ??
+            (f["fotolar"] as List?) ??
+            (f["liste"] as List?);
+        if (liste != null && liste.isNotEmpty) {
+          final gorulen = <String>{};
+          final birlesik = <dynamic>[];
+          for (final x in [...liste, ...fotolar]) {
+            final m = x as Map;
+            final anahtar = (m["id"] ?? m["storage_key"] ?? "").toString();
+            if (anahtar.isEmpty || gorulen.add(anahtar)) birlesik.add(x);
+          }
+          fotolar = birlesik;
+        }
       } catch (_) {
         // uc yoksa /v1/ben listesiyle devam
       }
