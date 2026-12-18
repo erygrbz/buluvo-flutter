@@ -4,7 +4,8 @@ import "../api.dart";
 import "../tema.dart";
 import "../yerler.dart";
 
-/// Yeni uyelik: e-posta -> kod -> profil bilgileri (gun/ay/yil, il/ilce, sifre).
+/// Yeni uyelik: e-posta -> profil bilgileri -> dogrulama kodu -> hesap acilir.
+/// Kod en son adimda isteniyor; boylece form doldurulurken suresi dolmuyor.
 class KayitEkrani extends StatefulWidget {
   final VoidCallback kayitTamamlandi;
   const KayitEkrani({super.key, required this.kayitTamamlandi});
@@ -17,6 +18,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
   int _adim = 0;
   bool _mesgul = false;
   bool _sifreGorunsun = false;
+  int _geriSayim = 0;
 
   final _eposta = TextEditingController();
   final _kod = TextEditingController();
@@ -54,25 +56,28 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
     }
   }
 
-  void _kodIste() => _calistir(() async {
-        final e = _eposta.text.trim();
-        if (!e.contains("@") || !e.contains(".")) {
-          blvBildir(context, "Gecerli bir e-posta yazin.", hata: true);
-          return;
-        }
-        await Api.kayitKodIste(e);
-        if (mounted) setState(() => _adim = 1);
-      });
-
-  void _kodOnayla() {
-    if (_kod.text.trim().length != 6) {
-      blvBildir(context, "E-postana gelen 6 haneli kodu yaz.", hata: true);
-      return;
-    }
-    setState(() => _adim = 2);
+  void _geriSayimBaslat() {
+    _geriSayim = 60;
+    Future.doWhile(() async {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted) return false;
+      setState(() => _geriSayim--);
+      return _geriSayim > 0;
+    });
   }
 
-  void _tamamla() => _calistir(() async {
+  /// Adim 0: e-postayi al, bilgi adimina gec.
+  void _epostaDevam() {
+    final e = _eposta.text.trim();
+    if (!e.contains("@") || !e.contains(".")) {
+      blvBildir(context, "Gecerli bir e-posta yaz.", hata: true);
+      return;
+    }
+    setState(() => _adim = 1);
+  }
+
+  /// Adim 1 bitti: bilgileri dogrula, kodu simdi gonder ve kod adimina gec.
+  void _bilgileriOnayla() => _calistir(() async {
         if (_ad.text.trim().length < 2) {
           blvBildir(context, "Adini yaz.", hata: true);
           return;
@@ -93,20 +98,65 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           blvBildir(context, "Il sec (ya da konumunu bul).", hata: true);
           return;
         }
+        await Api.kayitKodIste(_eposta.text.trim());
+        if (!mounted) return;
+        setState(() => _adim = 2);
+        _geriSayimBaslat();
+      });
+
+  /// Kodu yeniden gonderir (60 saniyede bir).
+  void _kodTekrar() => _calistir(() async {
+        await Api.kayitKodIste(_eposta.text.trim());
+        if (!mounted) return;
+        _kod.clear();
+        _geriSayimBaslat();
+        blvBildir(context, "Yeni kod gonderildi.");
+      });
+
+  /// Son adim: kodu ve toplanan bilgileri gonderip hesabi acar.
+  /// Kodun suresi dolmussa kullaniciyi bos birakmaz, yeni kod gonderir.
+  void _tamamla() => _calistir(() async {
+        final kod = _kod.text.trim();
+        if (kod.length != 6) {
+          blvBildir(context, "E-postana gelen 6 haneli kodu yaz.", hata: true);
+          return;
+        }
 
         String ikiHane(int n) => n.toString().padLeft(2, "0");
-        await Api.kayitTamamla(
-          eposta: _eposta.text.trim(),
-          kod: _kod.text.trim(),
-          ad: _ad.text.trim(),
-          dogumYili: _yil!,
-          cinsiyet: _cinsiyet,
-          aranan: _aranan,
-          sehir: _il!,
-          ilce: _ilce,
-          sifre: _sifre.text,
-          dogumTarihi: "$_yil-${ikiHane(_ay!)}-${ikiHane(_gun!)}",
-        );
+        try {
+          await Api.kayitTamamla(
+            eposta: _eposta.text.trim(),
+            kod: kod,
+            ad: _ad.text.trim(),
+            dogumYili: _yil!,
+            cinsiyet: _cinsiyet,
+            aranan: _aranan,
+            sehir: _il!,
+            ilce: _ilce,
+            sifre: _sifre.text,
+            dogumTarihi: "$_yil-${ikiHane(_ay!)}-${ikiHane(_gun!)}",
+          );
+        } on ApiHata catch (e) {
+          // 410: kodun suresi dolmus. Yeni kod gonderip ayni ekranda birakiyoruz.
+          if (e.kod == 410) {
+            _kod.clear();
+            try {
+              await Api.kayitKodIste(_eposta.text.trim());
+              if (!mounted) return;
+              _geriSayimBaslat();
+              blvBildir(context,
+                  "Kodun suresi dolmustu. E-postana yeni bir kod gonderdik.", hata: true);
+            } catch (_) {
+              if (mounted) {
+                blvBildir(context,
+                    "Kodun suresi dolmus. Birkac saniye sonra 'Kodu tekrar gonder'e bas.",
+                    hata: true);
+              }
+            }
+            return;
+          }
+          rethrow;
+        }
 
         if (!mounted) return;
         Navigator.of(context).pop();
@@ -139,8 +189,8 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
               _ilerleme(),
               const SizedBox(height: 26),
               if (_adim == 0) ..._epostaAdimi(),
-              if (_adim == 1) ..._kodAdimi(),
-              if (_adim == 2) ..._profilAdimi(),
+              if (_adim == 1) ..._profilAdimi(),
+              if (_adim == 2) ..._kodAdimi(),
             ],
           ),
         ),
@@ -168,8 +218,8 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const Text("E-posta adresin",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        const Text("Hesabini dogrulamak icin bir kod gonderecegiz.",
-            style: TextStyle(color: blvGri)),
+        const Text("Once seni taniyalim, dogrulama kodunu en sonda gonderecegiz.",
+            style: TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
           controller: _eposta,
@@ -182,9 +232,9 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         ),
         const SizedBox(height: 20),
         BlvGecisButon(
-          metin: "Kod gonder",
+          metin: "Devam et",
           mesgul: _mesgul,
-          basinca: _mesgul ? null : _kodIste,
+          basinca: _mesgul ? null : _epostaDevam,
         ),
       ];
 
@@ -192,22 +242,35 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const Text("Dogrulama kodu",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text("${_eposta.text.trim()} adresine gonderdik.",
-            style: const TextStyle(color: blvGri)),
+        Text("${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik. "
+            "Kodu yazinca hesabin acilacak.",
+            style: const TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
           controller: _kod,
           keyboardType: TextInputType.number,
           maxLength: 6,
+          autofocus: true,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 26, letterSpacing: 12, fontWeight: FontWeight.w800),
           decoration: const InputDecoration(counterText: "", hintText: "------"),
+          onSubmitted: (_) => _tamamla(),
         ),
-        const SizedBox(height: 14),
-        BlvGecisButon(metin: "Devam et", basinca: _kodOnayla),
+        const SizedBox(height: 16),
+        BlvGecisButon(
+          metin: "Hesabi olustur",
+          mesgul: _mesgul,
+          basinca: _mesgul ? null : _tamamla,
+        ),
         TextButton(
-          onPressed: _mesgul ? null : _kodIste,
-          child: const Text("Kodu tekrar gonder"),
+          onPressed: (_geriSayim > 0 || _mesgul) ? null : _kodTekrar,
+          child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Kodu tekrar gonder"),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          "Kod gelmediyse gereksiz (spam) klasorune de bak.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: blvSolukGri),
         ),
       ];
 
@@ -279,9 +342,9 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         ),
         const SizedBox(height: 26),
         BlvGecisButon(
-          metin: "Hesabi olustur",
+          metin: "Devam et",
           mesgul: _mesgul,
-          basinca: _mesgul ? null : _tamamla,
+          basinca: _mesgul ? null : _bilgileriOnayla,
         ),
         const SizedBox(height: 12),
         const Text(
