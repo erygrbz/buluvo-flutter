@@ -184,8 +184,8 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
               style: TextStyle(
                 fontSize: 15.5,
                 height: 1.35,
-                color: Colors.black,
-                fontWeight: benim ? FontWeight.w400 : FontWeight.w700,
+                color: Colors.white,
+                fontWeight: benim ? FontWeight.w400 : FontWeight.w800,
               ),
             ),
           ),
@@ -205,10 +205,10 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 82),
         decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE6DDF2))),
+          color: blvKabuk,
+          border: Border(top: BorderSide(color: blvCizgi)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
