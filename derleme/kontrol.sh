@@ -81,25 +81,33 @@ systemProp.org.gradle.internal.http.connectionTimeout=60000
 systemProp.org.gradle.internal.http.retryCount=5
 PROP
 
-# Maven Central'in GitHub Actions IP'lerine uyguladigi 429 limitini asmak icin
-# Google'in resmi Maven Central aynasi YALNIZCA kutuphane cozumlemesine eklenir.
-# Eklenti deposuna (pluginManagement) dokunulmaz: ayna Gradle Plugin Portal'i
-# yansitmadigi icin Kotlin eklentisi orada bulunamiyor.
 mkdir -p "$HOME/.gradle"
 cat > "$HOME/.gradle/init.gradle" <<'INIT'
+// Maven Central, GitHub Actions IP'lerine 429 (Too Many Requests) donebiliyor.
+// Google'in resmi Maven Central aynasini HEM eklenti HEM kutuphane cozumlemesine
+// EN BASA ekliyoruz; ayna cevap veremezse normal depolar yedek olarak kaliyor.
 def ayna = "https://maven-central.storage-download.googleapis.com/maven2/"
 
-settingsEvaluated { settings ->
+def aynayiOneAl = { repos ->
   try {
-    settings.dependencyResolutionManagement.repositories {
-      maven { url ayna }
-    }
+    def m = repos.maven { url ayna }
+    repos.remove(m)
+    repos.add(0, m)
   } catch (ignored) { }
+}
+
+beforeSettings { settings ->
+  try { aynayiOneAl(settings.pluginManagement.repositories) } catch (ignored) { }
+}
+
+settingsEvaluated { settings ->
+  try { aynayiOneAl(settings.pluginManagement.repositories) } catch (ignored) { }
+  try { aynayiOneAl(settings.dependencyResolutionManagement.repositories) } catch (ignored) { }
 }
 INIT
 echo "maven aynasi OK"
 
-# --- Uygulama simgesi: Buluvo logosu (gecisli kare + kalp + BULUVO) ---
+# --- Uygulama simgesi: Buluvo logosu (pembe gecisli kare + kalp + BULUVO) ---
 python3 -m pip install --quiet --disable-pip-version-check Pillow 2>/dev/null || true
 python3 - <<'SIMGE' || echo "simge adimi atlandi (derleme etkilenmez)"
 import math
@@ -107,7 +115,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 B = 512
-duraklar = [(0.0, (0x8B, 0x5C, 0xF6)), (0.55, (0xD9, 0x46, 0xA6)), (1.0, (0xEC, 0x48, 0x99))]
+duraklar = [(0.0, (0xFF, 0x6B, 0xA8)), (0.50, (0xF2, 0x54, 0x9D)), (1.0, (0xD8, 0x3E, 0x9E))]
 
 def renk(t):
     for i in range(len(duraklar) - 1):
