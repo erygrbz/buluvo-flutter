@@ -358,9 +358,9 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     _getir(ilk: true);
   }
 
-  /// Yuzen alt menunun kapladigi yukseklik (serit 64 + kenar bosluk 10)
-  /// ve cihazin sistem cubugu. Eylem dugmeleri bunun uzerinde durur.
-  double get _altGuvenli => MediaQuery.of(context).viewPadding.bottom + 92;
+  /// Alt menu artik icerigin uzerine binmiyor (Kabuk: extendBody false),
+  /// bu yuzden govde zaten menunun ustunde bitiyor; kucuk bir nefes payi yeter.
+  double get _altGuvenli => 14;
 
   bool get _suzgecAcikMi =>
       _yasMin > 18 || _yasMax < 65 || (_sehir ?? "").isNotEmpty || (_niyet ?? "").isNotEmpty;
