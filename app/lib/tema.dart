@@ -1,36 +1,36 @@
 import "package:flutter/material.dart";
 import "package:google_fonts/google_fonts.dart";
 
-/// Buluvo tasarim dili — buluvo.com ile birebir ayni renk ve tipografi.
-const Color blvMor = Color(0xFF8B5CF6);      // gecisin basi
-const Color blvOrta = Color(0xFFD946A6);     // gecisin ortasi
-const Color blvPembe = Color(0xFFEC4899);    // vurgu / aktif sekme
-const Color blvLacivert = Color(0xFF1C1A2B); // ana metin
-const Color blvGri = Color(0xFF6B6788);      // ikincil metin
-const Color blvSolukGri = Color(0xFF938FB0); // pasif ikon
-const Color blvZemin = Color(0xFFF7F5FC);    // sayfa arka plani
-const Color blvYuzey = Color(0xFFFAF8FE);    // acik yuzey
-const Color blvCizgi = Color(0xFFECE6F7);    // kenarlik
+/// Buluvo tasarim dili — koyu tema (uygulamanin kendi gorunumu).
+const Color blvMor = Color(0xFFA855F7);      // mesaj dugmesi gecisi
+const Color blvOrta = Color(0xFFD83E9E);     // gecisin ortasi
+const Color blvPembe = Color(0xFFF2549D);    // vurgu / aktif sekme
+const Color blvLacivert = Color(0xFFFFFFFF); // ana metin (koyu zeminde beyaz)
+const Color blvGri = Color(0xFFB5AEC6);      // ikincil metin
+const Color blvSolukGri = Color(0xFF7E7794); // pasif ikon
+const Color blvZemin = Color(0xFF0E0B16);    // sayfa arka plani
+const Color blvYuzey = Color(0xFF1A1626);    // kart / alan yuzeyi
+const Color blvCizgi = Color(0xFF2A2438);    // kenarlik
+const Color blvKabuk = Color(0xFF1C1828);    // alt menu seridi
 
-/// Ana marka gecisi: mor -> magenta -> pembe
+/// Ana marka gecisi (mesaj dugmesi)
 const LinearGradient blvGecis = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [blvMor, blvOrta, blvPembe],
-  stops: [0.0, 0.55, 1.0],
+  colors: [blvMor, blvOrta],
 );
 
 /// Yumusak ikincil gecis (kalp butonu gibi)
 const LinearGradient blvGecisYumusak = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFFC084FC), Color(0xFFF472B6)],
+  colors: [Color(0xFFFF6BA8), Color(0xFFE03E9B)],
 );
 
-/// Kartlarda kullanilan mor tonlu golge
+/// Koyu zeminde kullanilan golge
 List<BoxShadow> blvGolge({double y = 10, double bulanik = 30}) => [
       BoxShadow(
-        color: const Color(0xFF4C1D95).withValues(alpha: 0.10),
+        color: Colors.black.withValues(alpha: 0.45),
         offset: Offset(0, y),
         blurRadius: bulanik,
       ),
@@ -43,7 +43,7 @@ ThemeData blvTema() {
       seedColor: blvMor,
       primary: blvMor,
       secondary: blvPembe,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
     ),
     scaffoldBackgroundColor: blvZemin,
   );
@@ -52,7 +52,7 @@ ThemeData blvTema() {
     textTheme: GoogleFonts.plusJakartaSansTextTheme(taban.textTheme)
         .apply(bodyColor: blvLacivert, displayColor: blvLacivert),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: blvZemin,
       foregroundColor: blvLacivert,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -65,7 +65,7 @@ ThemeData blvTema() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: blvMor,
+        backgroundColor: blvPembe,
         minimumSize: const Size.fromHeight(52),
         textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -87,7 +87,7 @@ ThemeData blvTema() {
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: blvYuzey,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -96,7 +96,7 @@ ThemeData blvTema() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: blvYuzey,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       hintStyle: GoogleFonts.plusJakartaSans(color: blvSolukGri),
       labelStyle: GoogleFonts.plusJakartaSans(color: blvGri),
@@ -110,7 +110,7 @@ ThemeData blvTema() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: blvMor, width: 1.6),
+        borderSide: const BorderSide(color: blvPembe, width: 1.6),
       ),
     ),
   );
@@ -131,7 +131,7 @@ class BlvLogo extends StatelessWidget {
           width: boyut,
           height: boyut,
           decoration: BoxDecoration(
-            gradient: blvGecis,
+            gradient: blvGecisYumusak,
             borderRadius: BorderRadius.circular(boyut * 0.33),
           ),
           child: Icon(Icons.favorite, color: Colors.white, size: boyut * 0.55),
@@ -145,7 +145,7 @@ class BlvLogo extends StatelessWidget {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: boyut * 0.62,
                   fontWeight: FontWeight.w800,
-                  color: blvLacivert,
+                  color: Colors.white,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -166,7 +166,7 @@ class BlvLogo extends StatelessWidget {
   }
 }
 
-/// Gecisli ana buton — sitedeki birincil eylem dugmesi.
+/// Gecisli ana buton — birincil eylem dugmesi.
 class BlvGecisButon extends StatelessWidget {
   final String metin;
   final VoidCallback? basinca;
@@ -188,7 +188,7 @@ class BlvGecisButon extends StatelessWidget {
       child: Container(
         height: yukseklik,
         decoration: BoxDecoration(
-          gradient: blvGecis,
+          gradient: blvGecisYumusak,
           borderRadius: BorderRadius.circular(16),
           boxShadow: pasif ? null : blvGolge(y: 6, bulanik: 18),
         ),
@@ -245,7 +245,7 @@ class BlvYuvarlakButon extends StatelessWidget {
       height: cap,
       decoration: BoxDecoration(
         gradient: gecis,
-        color: gecis == null ? (zemin ?? Colors.white) : null,
+        color: gecis == null ? (zemin ?? blvYuzey) : null,
         shape: BoxShape.circle,
         boxShadow: blvGolge(y: 5, bulanik: 14),
       ),
@@ -268,7 +268,7 @@ void blvBildir(BuildContext baglam, String mesaj, {bool hata = false}) {
   ScaffoldMessenger.of(baglam).showSnackBar(
     SnackBar(
       content: Text(mesaj, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-      backgroundColor: hata ? const Color(0xFFC02626) : blvLacivert,
+      backgroundColor: hata ? const Color(0xFFC02626) : blvYuzey,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
