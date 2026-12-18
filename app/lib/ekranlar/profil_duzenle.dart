@@ -89,7 +89,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
       backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Profili duzenle")),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 96),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
         children: [
           _alan("bio", "Hakkimda", satir: 4),
           _alan("occupation", "Meslek"),
