@@ -71,11 +71,12 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     try {
       final d = await Api.sohbetBaslat(id);
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
         builder: (_) => SohbetEkrani(
           sohbetId: d["sohbet"].toString(),
           baslik: (k["ad"] ?? "Sohbet").toString(),
           foto: Api.fotoUrl(k["foto"]),
+          mavi: k["model"] == true || k["dogrulanmis"] == true,
         ),
       ));
     } on ApiHata catch (e) {
@@ -101,7 +102,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                   : RefreshIndicator(
                       onRefresh: yenile,
                       child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
+                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 10,
@@ -192,7 +193,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
             ),
             Positioned(
               right: 8,
-              bottom: 40,
+              bottom: 44,
               child: Column(
                 children: [
                   _kucukDugme(
