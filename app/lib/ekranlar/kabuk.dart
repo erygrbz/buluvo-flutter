@@ -8,8 +8,8 @@ import "kesfet.dart";
 import "sohbetler.dart";
 import "profil.dart";
 
-/// Alt menulu ana kabuk. Menu buluvo.com ile ayni:
-/// Kaydir / Kesfet / Begeniler / Sohbet / Profil, pembe aktif renk, sayac rozetleri.
+/// Alt menulu ana kabuk: Kaydir / Kesfet / Begeniler / Sohbet / Profil.
+/// Menu koyu yuzen serit halinde, aktif sekme pembe.
 class Kabuk extends StatefulWidget {
   final VoidCallback cikisYapildi;
   const Kabuk({super.key, required this.cikisYapildi});
@@ -76,15 +76,19 @@ class _KabukDurum extends State<Kabuk> {
     return Scaffold(
       backgroundColor: blvZemin,
       body: IndexedStack(index: _sekme, children: sayfalar),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: blvCizgi)),
-        ),
-        child: SafeArea(
-          top: false,
+      extendBody: true,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          decoration: BoxDecoration(
+            color: blvKabuk,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: blvCizgi),
+            boxShadow: blvGolge(y: 8, bulanik: 22),
+          ),
           child: SizedBox(
-            height: 62,
+            height: 64,
             child: Row(
               children: [
                 _sekmeDugme(0, Icons.favorite, Icons.favorite_border, "Kaydir"),
@@ -107,6 +111,7 @@ class _KabukDurum extends State<Kabuk> {
     final renk = aktif ? blvPembe : blvSolukGri;
     return Expanded(
       child: InkWell(
+        borderRadius: BorderRadius.circular(22),
         onTap: () => _sekmeSec(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -152,7 +157,7 @@ class _KabukDurum extends State<Kabuk> {
   }
 }
 
-/// Beni begenenler — sitedeki "Begeniler" sekmesinin karsiligi.
+/// Beni begenenler sekmesi.
 class BegenilerEkrani extends StatefulWidget {
   const BegenilerEkrani({super.key});
 
@@ -218,7 +223,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                   : RefreshIndicator(
                       onRefresh: yenile,
                       child: GridView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
@@ -236,7 +241,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
     final foto = Api.fotoUrl(k["foto"]);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: blvYuzey,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: blvCizgi),
         boxShadow: blvGolge(y: 4, bulanik: 12),
