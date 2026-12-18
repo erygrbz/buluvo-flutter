@@ -81,28 +81,20 @@ systemProp.org.gradle.internal.http.connectionTimeout=60000
 systemProp.org.gradle.internal.http.retryCount=5
 PROP
 
+# Maven Central'in GitHub Actions IP'lerine uyguladigi 429 limitini asmak icin
+# Google'in resmi Maven Central aynasi YALNIZCA kutuphane cozumlemesine eklenir.
+# Eklenti deposuna (pluginManagement) dokunulmaz: ayna Gradle Plugin Portal'i
+# yansitmadigi icin Kotlin eklentisi orada bulunamiyor.
 mkdir -p "$HOME/.gradle"
 cat > "$HOME/.gradle/init.gradle" <<'INIT'
-// Maven Central, GitHub Actions IP'lerine 429 (Too Many Requests) donebiliyor.
-// Google'in resmi Maven Central aynasini HEM eklenti HEM kutuphane cozumlemesine
-// EN BASA ekliyoruz; ayna cevap veremezse normal depolar yedek olarak kaliyor.
 def ayna = "https://maven-central.storage-download.googleapis.com/maven2/"
 
-def aynayiOneAl = { repos ->
-  try {
-    def m = repos.maven { url ayna }
-    repos.remove(m)
-    repos.add(0, m)
-  } catch (ignored) { }
-}
-
-beforeSettings { settings ->
-  try { aynayiOneAl(settings.pluginManagement.repositories) } catch (ignored) { }
-}
-
 settingsEvaluated { settings ->
-  try { aynayiOneAl(settings.pluginManagement.repositories) } catch (ignored) { }
-  try { aynayiOneAl(settings.dependencyResolutionManagement.repositories) } catch (ignored) { }
+  try {
+    settings.dependencyResolutionManagement.repositories {
+      maven { url ayna }
+    }
+  } catch (ignored) { }
 }
 INIT
 echo "maven aynasi OK"
@@ -209,8 +201,9 @@ PY
 
 # Maven Central/Gradle plugin portal zaman zaman 429 (Too Many Requests)
 # donuyor; bu ag kaynakli gecici hata derlemeyi dusurmesin diye yeniden denenir.
+# Her denemeden once Gradle onbellegindeki "bu depo kapali" isareti temizlenir.
 derle() {
-  local deneme=1 ust=4 bekle=30
+  local deneme=1 ust=5 bekle=45
   while true; do
     if "$@"; then return 0; fi
     if [ "$deneme" -ge "$ust" ]; then
