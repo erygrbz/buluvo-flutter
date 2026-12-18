@@ -1,6 +1,7 @@
 import "dart:math" as matematik;
 
 import "package:flutter/material.dart";
+import "package:geocoding/geocoding.dart";
 import "package:geolocator/geolocator.dart";
 
 import "api.dart";
@@ -31,6 +32,42 @@ class Yerler {
       }
     }
     return const [];
+  }
+
+  /// Turkce karakterleri sadelestirip karsilastirma icin anahtar uretir.
+  static String anahtar(String? m) {
+    if (m == null) return "";
+    const kaynak = "ÇçĞğİıÖöŞşÜüÂâÎîÛû";
+    const hedef = "ccggiioossuuaaiiuu";
+    final b = StringBuffer();
+    for (final h in m.trim().split("")) {
+      final i = kaynak.indexOf(h);
+      b.write(i >= 0 ? hedef[i] : h.toLowerCase());
+    }
+    return b.toString().replaceAll(RegExp(r"[^a-z0-9]"), "");
+  }
+
+  /// Gelen metni il listesiyle eslestirir (Antalya / ANTALYA / Antalya Province).
+  static String? ilEsle(String? aday) {
+    final a = anahtar(aday);
+    if (a.isEmpty) return null;
+    for (final i in iller) {
+      final ad = i["ad"].toString();
+      final k = anahtar(ad);
+      if (k == a || a.startsWith(k) || a.endsWith(k)) return ad;
+    }
+    return null;
+  }
+
+  /// Gelen metni secili ilin ilceleriyle eslestirir.
+  static String? ilceEsle(String? il, String? aday) {
+    final a = anahtar(aday);
+    if (a.isEmpty) return null;
+    for (final t in ilceler(il)) {
+      final k = anahtar(t);
+      if (k == a || a.startsWith(k) || a.endsWith(k)) return t;
+    }
+    return null;
   }
 
   /// Konumdan en yakin il merkezini bulur.
@@ -99,22 +136,45 @@ class Yerler {
     } catch (_) {
       return KonumSonuc.hata("Il listesi alinamadi. Internetini kontrol et.");
     }
-    final il = enYakinIl(k.latitude, k.longitude);
+
+    // Once adres cozumlemesi: il VE ilce birlikte gelsin.
+    String? il;
+    String? ilce;
+    try {
+      final adresler = await placemarkFromCoordinates(k.latitude, k.longitude)
+          .timeout(const Duration(seconds: 12));
+      for (final a in adresler) {
+        il ??= Yerler.ilEsle(a.administrativeArea);
+        il ??= Yerler.ilEsle(a.locality);
+        if (il != null) {
+          ilce ??= Yerler.ilceEsle(il, a.subAdministrativeArea);
+          ilce ??= Yerler.ilceEsle(il, a.locality);
+          ilce ??= Yerler.ilceEsle(il, a.subLocality);
+          if (ilce != null) break;
+        }
+      }
+    } catch (_) {
+      // adres servisi yoksa yalnizca il ile devam
+    }
+
+    il ??= enYakinIl(k.latitude, k.longitude);
     if (il == null) {
       return KonumSonuc.hata("Konumun Turkiye disinda gorunuyor. Ili listeden sec.");
     }
-    return KonumSonuc.basarili(il);
+    return KonumSonuc.basarili(il, ilce);
   }
 }
 
 /// Konum aramasinin sonucu: ya il, ya da kullaniciya gosterilecek neden.
 class KonumSonuc {
   final String? il;
+  final String? ilce;
   final String? neden;
-  const KonumSonuc._(this.il, this.neden);
-  factory KonumSonuc.basarili(String il) => KonumSonuc._(il, null);
-  factory KonumSonuc.hata(String neden) => KonumSonuc._(null, neden);
+  const KonumSonuc._(this.il, this.ilce, this.neden);
+  factory KonumSonuc.basarili(String il, [String? ilce]) => KonumSonuc._(il, ilce, null);
+  factory KonumSonuc.hata(String neden) => KonumSonuc._(null, null, neden);
   bool get oldu => il != null;
+  String get yazi => ilce == null ? (il ?? "") : "$ilce, $il";
 }
 
 /// Il + ilce secimi ve "Konumumu bul" dugmesi. Kayit ve profil ekranlari paylasir.
@@ -161,10 +221,10 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
       } else {
         setState(() {
           _il = sonuc.il;
-          _ilce = null;
+          _ilce = sonuc.ilce;
         });
         widget.degisti(_il, _ilce);
-        blvBildir(context, "Konumun: ${sonuc.il}");
+        blvBildir(context, "Konumun: ${sonuc.yazi}");
       }
     } catch (e) {
       if (mounted) blvBildir(context, "Konum alinamadi: $e", hata: true);
