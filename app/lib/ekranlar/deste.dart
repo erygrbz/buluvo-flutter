@@ -188,11 +188,12 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     try {
       final d = await Api.sohbetBaslat(kart["id"].toString());
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(
+      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
         builder: (_) => SohbetEkrani(
           sohbetId: d["sohbet"].toString(),
           baslik: (kart["ad"] ?? "Sohbet").toString(),
           foto: Api.fotoUrl(kart["foto"]),
+          mavi: kart["dogrulanmis"] == true || kart["model"] == true,
         ),
       ));
     } on ApiHata catch (h) {
@@ -246,10 +247,11 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                 metin: "Mesaj yaz",
                 basinca: () {
                   Navigator.pop(b);
-                  Navigator.of(context).push(MaterialPageRoute(
+                  Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
                     builder: (_) => SohbetEkrani(
                       sohbetId: sohbetId,
                       baslik: (kart["ad"] ?? "Sohbet").toString(),
+                      mavi: kart["dogrulanmis"] == true || kart["model"] == true,
                     ),
                   ));
                 },
