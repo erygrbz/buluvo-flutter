@@ -52,25 +52,69 @@ class Yerler {
     return en;
   }
 
-  /// Cihaz konumundan il adi dondurur. Izin yoksa veya kapaliysa null.
-  static Future<String?> konumdanIl() async {
-    if (!await Geolocator.isLocationServiceEnabled()) return null;
+  /// Cihaz konumundan il bulur. Basarisizsa nedenini birlikte dondurur,
+  /// boylece kullaniciya "ne yapmali" diyebiliyoruz.
+  static Future<KonumSonuc> konumdanIl() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return KonumSonuc.hata(
+          "Telefonun konum servisi kapali. Ayarlardan konumu acip tekrar dene.");
+    }
+
     var izin = await Geolocator.checkPermission();
     if (izin == LocationPermission.denied) {
       izin = await Geolocator.requestPermission();
     }
-    if (izin == LocationPermission.denied || izin == LocationPermission.deniedForever) {
-      return null;
+    if (izin == LocationPermission.deniedForever) {
+      return KonumSonuc.hata(
+          "Konum izni kapali. Ayarlar > Uygulamalar > Buluvo > Izinler > Konum'dan acabilirsin.");
     }
-    final k = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.low,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
-    await yukle();
-    return enYakinIl(k.latitude, k.longitude);
+    if (izin == LocationPermission.denied) {
+      return KonumSonuc.hata("Konum izni verilmedi. Ili listeden de secebilirsin.");
+    }
+
+    Position? k;
+    try {
+      k = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+    } catch (_) {
+      // Zaman asimi veya saglayici hatasi: son bilinen konuma dusuyoruz.
+      try {
+        k = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        k = null;
+      }
+    }
+    k ??= await Geolocator.getLastKnownPosition();
+    if (k == null) {
+      return KonumSonuc.hata(
+          "Konum su an alinamadi. Acik alanda tekrar dene ya da ili listeden sec.");
+    }
+
+    try {
+      await yukle();
+    } catch (_) {
+      return KonumSonuc.hata("Il listesi alinamadi. Internetini kontrol et.");
+    }
+    final il = enYakinIl(k.latitude, k.longitude);
+    if (il == null) {
+      return KonumSonuc.hata("Konumun Turkiye disinda gorunuyor. Ili listeden sec.");
+    }
+    return KonumSonuc.basarili(il);
   }
+}
+
+/// Konum aramasinin sonucu: ya il, ya da kullaniciya gosterilecek neden.
+class KonumSonuc {
+  final String? il;
+  final String? neden;
+  const KonumSonuc._(this.il, this.neden);
+  factory KonumSonuc.basarili(String il) => KonumSonuc._(il, null);
+  factory KonumSonuc.hata(String neden) => KonumSonuc._(null, neden);
+  bool get oldu => il != null;
 }
 
 /// Il + ilce secimi ve "Konumumu bul" dugmesi. Kayit ve profil ekranlari paylasir.
@@ -110,20 +154,20 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
   Future<void> _konumBul() async {
     setState(() => _konumAraniyor = true);
     try {
-      final il = await Yerler.konumdanIl();
+      final sonuc = await Yerler.konumdanIl();
       if (!mounted) return;
-      if (il == null) {
-        blvBildir(context, "Konum alinamadi. Konum iznini acip tekrar dene.", hata: true);
+      if (!sonuc.oldu) {
+        blvBildir(context, sonuc.neden ?? "Konum alinamadi.", hata: true);
       } else {
         setState(() {
-          _il = il;
+          _il = sonuc.il;
           _ilce = null;
         });
         widget.degisti(_il, _ilce);
-        blvBildir(context, "Konumun: $il");
+        blvBildir(context, "Konumun: ${sonuc.il}");
       }
-    } catch (_) {
-      if (mounted) blvBildir(context, "Konum alinamadi.", hata: true);
+    } catch (e) {
+      if (mounted) blvBildir(context, "Konum alinamadi: $e", hata: true);
     } finally {
       if (mounted) setState(() => _konumAraniyor = false);
     }

@@ -103,10 +103,10 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                       child: GridView.builder(
                         padding: const EdgeInsets.fromLTRB(10, 10, 10, 96),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.74,
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.76,
                         ),
                         itemCount: _kisiler.length,
                         itemBuilder: (_, i) => _kutu(_kisiler[i] as Map<String, dynamic>),
@@ -128,16 +128,22 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
         ),
       );
 
-  Widget _kucukDugme(IconData simge, Color renk, VoidCallback? basinca) => Material(
-        color: Colors.black.withValues(alpha: 0.55),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: basinca,
-          child: SizedBox(
-            width: 30,
-            height: 30,
-            child: Icon(simge, size: 15, color: basinca == null ? blvSolukGri : renk),
+  Widget _kucukDugme(IconData simge, Gradient gecis, VoidCallback? basinca) => Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          gradient: basinca == null ? null : gecis,
+          color: basinca == null ? Colors.black.withValues(alpha: 0.45) : null,
+          shape: BoxShape.circle,
+          boxShadow: blvGolge(y: 3, bulanik: 10),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: basinca,
+            child: Icon(simge, size: 22, color: basinca == null ? blvSolukGri : Colors.white),
           ),
         ),
       );
@@ -145,11 +151,11 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
   Widget _kutu(Map<String, dynamic> k) {
     final url = Api.fotoUrl(k["foto"]);
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => ProfilDetayEkrani(uyeId: k["id"].toString()))),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -167,7 +173,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
               right: 0,
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 18, 8, 7),
+                padding: const EdgeInsets.fromLTRB(10, 22, 10, 9),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -179,38 +185,42 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                   "${k["ad"] ?? ""}${k["yas"] != null ? ", ${k["yas"]}" : ""}",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
                 ),
               ),
             ),
             Positioned(
-              right: 6,
-              bottom: 28,
+              right: 8,
+              bottom: 40,
               child: Column(
                 children: [
                   _kucukDugme(
                     Icons.favorite,
-                    blvPembe,
+                    blvGecisYumusak,
                     _islemdeki == k["id"].toString() ? null : () => _begen(k),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   _kucukDugme(
                     Icons.chat_bubble,
-                    blvMor,
+                    blvGecis,
                     _islemdeki == k["id"].toString() ? null : () => _mesaj(k),
                   ),
                 ],
               ),
             ),
-            if (k["model"] == true)
+            if (k["model"] == true || k["dogrulanmis"] == true)
               Positioned(
-                top: 6,
-                right: 6,
+                top: 8,
+                right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: blvMor, borderRadius: BorderRadius.circular(8)),
-                  child: const Text("Buluvo",
-                      style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 19),
                 ),
               ),
           ],
