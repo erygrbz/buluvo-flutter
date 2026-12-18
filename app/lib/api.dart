@@ -6,8 +6,8 @@ import "package:shared_preferences/shared_preferences.dart";
 /// yalnizca veri tasinir; ekranlari Flutter cizer.
 const String kApiTaban = "https://api.buluvo.com";
 
-/// Fotograflar mevcut sunucudan servis ediliyor: /foto/<fotograf-id>
-const String kFotoTaban = "https://buluvo.com/foto";
+/// Fotograflari artik API nin kendisi servis ediyor: /v1/foto/<fotograf-id>
+const String kFotoTaban = "$kApiTaban/v1/foto";
 
 class ApiHata implements Exception {
   final int kod;
