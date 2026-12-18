@@ -7,8 +7,7 @@ import "kayit.dart";
 import "profil_tamamla.dart";
 import "sifre_sifirla.dart";
 
-/// Giris: once e-posta, sonra 6 haneli kod. Sifreyle giris ikinci secenek.
-/// Gorunum buluvo.com ile ayni: acik mor zemin, gecisli marka, yuvarlak alanlar.
+/// Giris: once kullanici (e-posta) + sifre. Kodla giris ikinci secenek.
 class GirisEkrani extends StatefulWidget {
   final VoidCallback girisYapildi;
   const GirisEkrani({super.key, required this.girisYapildi});
@@ -22,8 +21,9 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
   final _kod = TextEditingController();
   final _sifre = TextEditingController();
 
-  bool _kodAsamasi = false;
-  bool _sifreModu = false;
+  bool _kodModu = false;      // false: sifreyle giris (varsayilan)
+  bool _kodAsamasi = false;   // kod gonderildi mi
+  bool _sifreGorunsun = false;
   bool _calisiyor = false;
   String? _hata;
   int _geriSayim = 0;
@@ -74,7 +74,6 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
         _iceriAl(profilVar);
       });
 
-  /// Profili olmayan hesaplar once tamamlama ekranina gider.
   void _iceriAl(bool profilVar) {
     if (profilVar) {
       widget.girisYapildi();
@@ -101,64 +100,57 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFF3EDFC), blvZemin],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 430),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: BlvLogo(boyut: 52)),
-                    const SizedBox(height: 14),
-                    const Text(
-                      "Yeni insanlarla tanis, sohbete basla",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: blvGri, fontSize: 15, fontWeight: FontWeight.w500),
+      backgroundColor: blvZemin,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: BlvLogo(boyut: 54)),
+                  const SizedBox(height: 14),
+                  const Text(
+                    "Yeni insanlarla tanis, sohbete basla",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: blvGri, fontSize: 15, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 30),
+                  _kart(),
+                  const SizedBox(height: 18),
+                  const Row(children: [
+                    Expanded(child: Divider(color: blvCizgi)),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: Text("veya",
+                          style: TextStyle(
+                              color: blvSolukGri, fontSize: 13, fontWeight: FontWeight.w600)),
                     ),
-                    const SizedBox(height: 32),
-                    _kart(),
-                    const SizedBox(height: 18),
-                    Row(children: [
-                      const Expanded(child: Divider(color: blvCizgi)),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text("veya",
-                            style: TextStyle(color: blvSolukGri, fontSize: 13, fontWeight: FontWeight.w600)),
-                      ),
-                      const Expanded(child: Divider(color: blvCizgi)),
-                    ]),
-                    const SizedBox(height: 18),
-                    _googleDugmesi(),
-                    const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: _calisiyor
-                          ? null
-                          : () => Navigator.of(baglam).push(
-                                MaterialPageRoute(
-                                  builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
-                                ),
+                    Expanded(child: Divider(color: blvCizgi)),
+                  ]),
+                  const SizedBox(height: 18),
+                  _googleDugmesi(),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: _calisiyor
+                        ? null
+                        : () => Navigator.of(baglam).push(
+                              MaterialPageRoute(
+                                builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
                               ),
-                      child: const Text("Buluvo'da yeniyim - hesap olustur"),
-                    ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      "Buluvo yalnizca 18 yas ve uzeri icindir.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: blvSolukGri, fontSize: 12),
-                    ),
-                  ],
-                ),
+                            ),
+                    child: const Text("Buluvo'da yeniyim - hesap olustur"),
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    "Buluvo yalnizca 18 yas ve uzeri icindir.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: blvSolukGri, fontSize: 12),
+                  ),
+                ],
               ),
             ),
           ),
@@ -173,37 +165,27 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
           onPressed: _calisiyor ? null : _googleIleGir,
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.white,
-            side: const BorderSide(color: blvCizgi, width: 1.5),
+            foregroundColor: const Color(0xFF1F1F1F),
+            side: const BorderSide(color: Colors.white24, width: 1),
           ),
-          child: Row(
+          child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 22,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: const Text(
-                  "G",
+              Text("G",
                   style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF4285F4),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text("Google ile giris yap",
-                  style: TextStyle(fontWeight: FontWeight.w600, color: blvLacivert)),
+                      fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF4285F4))),
+              SizedBox(width: 10),
+              Text("Google ile giris yap",
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1F1F1F))),
             ],
           ),
         ),
       );
 
   Widget _kart() => Container(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: blvYuzey,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: blvCizgi),
           boxShadow: blvGolge(y: 12, bulanik: 34),
@@ -212,37 +194,43 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _kodAsamasi && !_sifreModu ? "Kodu gir" : "Giris yap",
+              _kodModu && _kodAsamasi ? "Kodu gir" : "Giris yap",
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
             Text(
-              _sifreModu
-                  ? "E-posta ve sifrenle gir."
-                  : _kodAsamasi
+              _kodModu
+                  ? (_kodAsamasi
                       ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik."
-                      : "E-postana kod gonderelim, sifre gerekmez.",
+                      : "E-postana kod gonderelim, sifre gerekmez.")
+                  : "Kullanici adin (e-posta) ve sifrenle gir.",
               style: const TextStyle(color: blvGri, fontSize: 13.5, height: 1.4),
             ),
             const SizedBox(height: 20),
             TextField(
               controller: _eposta,
-              enabled: !_kodAsamasi,
+              enabled: !(_kodModu && _kodAsamasi),
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
-                labelText: "E-posta",
-                prefixIcon: Icon(Icons.alternate_email, color: blvSolukGri),
+                labelText: "Kullanici adi (e-posta)",
+                prefixIcon: Icon(Icons.person_outline, color: blvSolukGri),
               ),
             ),
-            if (_sifreModu) ...[
+            if (!_kodModu) ...[
               const SizedBox(height: 12),
               TextField(
                 controller: _sifre,
-                obscureText: true,
-                decoration: const InputDecoration(
+                obscureText: !_sifreGorunsun,
+                decoration: InputDecoration(
                   labelText: "Sifre",
-                  prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
+                  prefixIcon: const Icon(Icons.lock_outline, color: blvSolukGri),
+                  suffixIcon: IconButton(
+                    icon: Icon(_sifreGorunsun ? Icons.visibility_off : Icons.visibility,
+                        color: blvSolukGri, size: 20),
+                    onPressed: () => setState(() => _sifreGorunsun = !_sifreGorunsun),
+                  ),
                 ),
                 onSubmitted: (_) => _sifreyleGir(),
               ),
@@ -254,8 +242,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                 maxLength: 6,
                 autofocus: true,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 26, letterSpacing: 14, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 26, letterSpacing: 14, fontWeight: FontWeight.w800),
                 decoration: const InputDecoration(counterText: "", hintText: "------"),
                 onSubmitted: (_) => _kodDogrula(),
               ),
@@ -265,23 +252,24 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEC),
+                  color: const Color(0x33C02626),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x66E05A5A)),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.error_outline, size: 18, color: Color(0xFFC02626)),
+                  const Icon(Icons.error_outline, size: 18, color: Color(0xFFFF8A8A)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(_hata!,
                         style: const TextStyle(
-                            color: Color(0xFFC02626), fontSize: 13, fontWeight: FontWeight.w600)),
+                            color: Color(0xFFFF8A8A), fontSize: 13, fontWeight: FontWeight.w600)),
                   ),
                 ]),
               ),
             ],
             const SizedBox(height: 18),
             BlvGecisButon(
-              metin: _sifreModu
+              metin: !_kodModu
                   ? "Giris yap"
                   : _kodAsamasi
                       ? "Kodu dogrula"
@@ -289,29 +277,24 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
               mesgul: _calisiyor,
               basinca: _calisiyor
                   ? null
-                  : _sifreModu
+                  : !_kodModu
                       ? _sifreyleGir
                       : _kodAsamasi
                           ? _kodDogrula
                           : _kodGonder,
             ),
-            if (_sifreModu)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: TextButton(
-                  onPressed: _calisiyor
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  SifreSifirlaEkrani(eposta: _eposta.text.trim()),
-                            ),
+            if (!_kodModu)
+              TextButton(
+                onPressed: _calisiyor
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => SifreSifirlaEkrani(eposta: _eposta.text.trim()),
                           ),
-                  child: const Text("Sifremi unuttum"),
-                ),
+                        ),
+                child: const Text("Sifremi unuttum"),
               ),
-            if (_kodAsamasi && !_sifreModu) ...[
-              const SizedBox(height: 4),
+            if (_kodModu && _kodAsamasi) ...[
               TextButton(
                 onPressed: _geriSayim > 0 || _calisiyor ? null : _kodGonder,
                 child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Yeni kod gonder"),
@@ -324,16 +307,13 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                 child: const Text("E-postayi degistir"),
               ),
             ] else
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: TextButton(
-                  onPressed: () => setState(() {
-                    _sifreModu = !_sifreModu;
-                    _kodAsamasi = false;
-                    _hata = null;
-                  }),
-                  child: Text(_sifreModu ? "E-posta koduyla gir" : "Sifreyle gir"),
-                ),
+              TextButton(
+                onPressed: () => setState(() {
+                  _kodModu = !_kodModu;
+                  _kodAsamasi = false;
+                  _hata = null;
+                }),
+                child: Text(_kodModu ? "Sifreyle gir" : "E-posta koduyla gir"),
               ),
           ],
         ),

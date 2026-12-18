@@ -2,9 +2,9 @@ import "package:flutter/material.dart";
 
 import "../api.dart";
 import "../tema.dart";
+import "../yerler.dart";
 
 /// Google ile giren ama profili olmayan kullanici icin tamamlama ekrani.
-/// Kayit ekraninin son adimiyla ayni bilgileri ister.
 class ProfilTamamlaEkrani extends StatefulWidget {
   final VoidCallback tamamlandi;
   const ProfilTamamlaEkrani({super.key, required this.tamamlandi});
@@ -15,9 +15,11 @@ class ProfilTamamlaEkrani extends StatefulWidget {
 
 class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
   final _ad = TextEditingController();
-  final _sehir = TextEditingController();
-  final _ilce = TextEditingController();
+  int? _gun;
+  int? _ay;
   int? _yil;
+  String? _il;
+  String? _ilce;
   String? _cinsiyet;
   String? _aranan;
   bool _calisiyor = false;
@@ -29,10 +31,17 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
   @override
   void dispose() {
     _ad.dispose();
-    _sehir.dispose();
-    _ilce.dispose();
     super.dispose();
   }
+
+  bool get _hazir =>
+      _ad.text.trim().length >= 2 &&
+      _yil != null &&
+      _gun != null &&
+      _ay != null &&
+      _cinsiyet != null &&
+      _aranan != null &&
+      _il != null;
 
   Future<void> _kaydet() async {
     setState(() {
@@ -40,13 +49,15 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
       _hata = null;
     });
     try {
+      String ikiHane(int n) => n.toString().padLeft(2, "0");
       await Api.profilTamamla(
         ad: _ad.text.trim(),
-        dogumYili: _yil ?? 0,
+        dogumYili: _yil!,
         cinsiyet: _cinsiyet ?? "",
         aranan: _aranan ?? "",
-        sehir: _sehir.text.trim(),
-        ilce: _ilce.text.trim(),
+        sehir: _il ?? "",
+        ilce: _ilce,
+        dogumTarihi: "$_yil-${ikiHane(_ay!)}-${ikiHane(_gun!)}",
       );
       widget.tamamlandi();
     } on ApiHata catch (e) {
@@ -58,16 +69,8 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
     }
   }
 
-  bool get _hazir =>
-      _ad.text.trim().length >= 2 &&
-      _yil != null &&
-      _cinsiyet != null &&
-      _aranan != null &&
-      _sehir.text.trim().isNotEmpty;
-
   @override
   Widget build(BuildContext baglam) {
-    final buYil = DateTime.now().year;
     return Scaffold(
       backgroundColor: blvZemin,
       appBar: AppBar(title: const Text("Profilini tamamla")),
@@ -82,23 +85,30 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
           TextField(
             controller: _ad,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: "Adin"),
+            decoration: const InputDecoration(
+              labelText: "Adin",
+              prefixIcon: Icon(Icons.badge_outlined, color: blvSolukGri),
+            ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
-            initialValue: _yil,
-            decoration: const InputDecoration(labelText: "Dogum yili"),
-            items: [
-              for (int y = buYil - 18; y >= buYil - 80; y--)
-                DropdownMenuItem(value: y, child: Text("$y")),
-            ],
-            onChanged: (v) => setState(() => _yil = v),
+          const SizedBox(height: 16),
+          const Text("Dogum tarihin", style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          DogumTarihiSecici(
+            gun: _gun,
+            ay: _ay,
+            yil: _yil,
+            degisti: (g, a, y) => setState(() {
+              _gun = g;
+              _ay = a;
+              _yil = y;
+            }),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _cinsiyet,
             decoration: const InputDecoration(labelText: "Cinsiyetin"),
+            dropdownColor: blvYuzey,
             items: [
               for (final e in _cinsiyetler.entries)
                 DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -109,37 +119,37 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
           DropdownButtonFormField<String>(
             initialValue: _aranan,
             decoration: const InputDecoration(labelText: "Kimi ariyorsun"),
+            dropdownColor: blvYuzey,
             items: [
               for (final e in _arananlar.entries)
                 DropdownMenuItem(value: e.key, child: Text(e.value)),
             ],
             onChanged: (v) => setState(() => _aranan = v),
           ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _sehir,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: "Sehir"),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _ilce,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: "Ilce (istege bagli)"),
+          const SizedBox(height: 18),
+          const Text("Nerede yasiyorsun", style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          IlIlceSecici(
+            il: _il,
+            ilce: _ilce,
+            degisti: (il, ilce) => setState(() {
+              _il = il;
+              _ilce = ilce;
+            }),
           ),
           if (_hata != null) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: const Color(0xFFFDECEC),
+                color: const Color(0x33C02626),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0x66E05A5A)),
               ),
               child: Text(
                 _hata!,
                 style: const TextStyle(
-                    color: Color(0xFFC02626), fontSize: 13, fontWeight: FontWeight.w600),
+                    color: Color(0xFFFF8A8A), fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ),
           ],
