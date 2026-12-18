@@ -317,6 +317,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               DropdownButtonFormField<String>(
                 initialValue: niyet,
                 decoration: const InputDecoration(labelText: "Niyet"),
+                dropdownColor: blvYuzey,
                 items: const [
                   DropdownMenuItem(value: null, child: Text("Hepsi")),
                   DropdownMenuItem(value: "evlilik", child: Text("Evlilik")),
@@ -364,15 +365,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _ustCubuk(),
-            Expanded(child: _govde()),
-          ],
-        ),
-      ),
+      body: _govde(),
     );
   }
 
@@ -410,7 +403,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
 
   Widget _yuvarlak({required IconData simge, required VoidCallback basinca, bool vurgulu = false}) {
     return Material(
-      color: vurgulu ? blvPembe.withValues(alpha: 0.22) : blvYuzey,
+      color: vurgulu ? blvPembe.withValues(alpha: 0.28) : Colors.black.withValues(alpha: 0.45),
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -428,7 +421,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     final acik = _boostKalan > 0;
     if (!acik) {
       return Material(
-        color: blvYuzey,
+        color: Colors.black.withValues(alpha: 0.45),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -477,27 +470,33 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   }
 
   Widget _govde() {
-    if (_yukleniyor) return const Center(child: CircularProgressIndicator());
-    if (_hata != null) return _bos(Icons.wifi_off, _hata!, "Yeniden dene");
-    if (_kartlar.isEmpty) {
-      return _bos(Icons.explore_off_outlined,
+    Widget icerik;
+    if (_yukleniyor) {
+      icerik = const Center(child: CircularProgressIndicator());
+    } else if (_hata != null) {
+      icerik = _bos(Icons.wifi_off, _hata!, "Yeniden dene");
+    } else if (_kartlar.isEmpty) {
+      icerik = _bos(
+          Icons.explore_off_outlined,
           _suzgecAcikMi
               ? "Filtrene uyan kimse kalmadi. Filtreyi genisletmeyi dene."
               : "Su an bolgende gosterilecek kimse yok",
           "Yeniden yukle");
+    } else {
+      icerik = _kartGoster(_kartlar.first);
     }
-    final kart = _kartlar.first;
+
     return Stack(
+      fit: StackFit.expand,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 96),
-          child: _kartGoster(kart),
-        ),
+        icerik,
+        if (_kartlar.isNotEmpty && !_yukleniyor && _hata == null)
+          Positioned(left: 0, right: 0, bottom: 96, child: _eylemler()),
         Positioned(
+          top: 0,
           left: 0,
           right: 0,
-          bottom: 92,
-          child: _eylemler(),
+          child: SafeArea(bottom: false, child: _ustCubuk()),
         ),
       ],
     );
@@ -510,7 +509,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         BlvYuvarlakButon(
           simge: Icons.refresh,
           cap: 46,
-          zemin: blvYuzey,
+          zemin: const Color(0xFF3A3346),
           simgeRengi: _gecilen.isEmpty ? blvCizgi : blvSolukGri,
           basinca: _gecilen.isEmpty ? null : _geriAl,
         ),
@@ -572,111 +571,133 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         .where((x) => x != null && "$x".isNotEmpty)
         .join(" · ");
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (foto != null)
-            CachedNetworkImage(
-              imageUrl: foto,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => Container(color: blvYuzey),
-              errorWidget: (_, __, ___) => Container(
-                color: blvYuzey,
-                child: const Icon(Icons.person, size: 90, color: blvSolukGri),
-              ),
-            )
-          else
-            Container(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (foto != null)
+          CachedNetworkImage(
+            imageUrl: foto,
+            fit: BoxFit.cover,
+            placeholder: (_, __) => Container(color: blvYuzey),
+            errorWidget: (_, __, ___) => Container(
               color: blvYuzey,
               child: const Icon(Icons.person, size: 90, color: blvSolukGri),
             ),
-
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.center,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xF2000000)],
-              ),
-            ),
+          )
+        else
+          Container(
+            color: blvYuzey,
+            child: const Icon(Icons.person, size: 90, color: blvSolukGri),
           ),
 
-          Positioned(
-            right: 14,
-            bottom: 130,
-            child: GestureDetector(
-              onTap: () => _profilAc(kart),
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_upward, color: Colors.white, size: 22),
-              ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.center,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Color(0xF2000000)],
             ),
           ),
+        ),
 
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: 110,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        "${kart["ad"] ?? ""}${kart["yas"] != null ? " ${kart["yas"]}" : ""}",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800),
-                      ),
+        Positioned(
+          right: 14,
+          bottom: 108,
+          child: GestureDetector(
+            onTap: () => _profilAc(kart),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.5),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.arrow_upward, color: Colors.white, size: 22),
+            ),
+          ),
+        ),
+
+        Positioned(
+          left: 18,
+          right: 18,
+          bottom: 150,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: "${kart["ad"] ?? ""}",
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        if (kart["yas"] != null)
+                          TextSpan(
+                            text: " ${kart["yas"]}",
+                            style: const TextStyle(fontWeight: FontWeight.w400),
+                          ),
+                      ]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 32),
                     ),
-                    if (kart["dogrulanmis"] == true) ...[
-                      const SizedBox(width: 6),
-                      const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 20),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (kart["niyet"] != null) _etiket(_niyetAdi(kart["niyet"].toString())),
-                    if (kart["meslek"] != null && "${kart["meslek"]}".isNotEmpty)
-                      _etiket(kart["meslek"].toString()),
-                    if (kart["boy"] != null) _etiket("${kart["boy"]} cm"),
-                  ],
-                ),
-                if (yer.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  _etiket(yer, simge: Icons.place),
-                ],
-                if ((kart["hakkinda"] ?? "").toString().isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    kart["hakkinda"].toString(),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35),
                   ),
+                  if (kart["dogrulanmis"] == true) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 20),
+                  ],
                 ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (kart["yeni"] == true) _etiket("Yeni uye", nokta: const Color(0xFF3DD68C)),
+                  if (kart["uyum"] != null) _etiket("%${kart["uyum"]} uyum"),
+                  if (kart["niyet"] != null) _etiket(_niyetAdi(kart["niyet"].toString())),
+                  if (kart["meslek"] != null && "${kart["meslek"]}".isNotEmpty)
+                    _etiket(kart["meslek"].toString()),
+                  if (kart["boy"] != null) _etiket("${kart["boy"]} cm"),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: () => _profilAc(kart),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.sort, color: Colors.white70, size: 16),
+                    SizedBox(width: 7),
+                    Text("Temel Bilgiler ve Yasam Tarzi",
+                        style: TextStyle(
+                            color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w500)),
+                  ],
+                ),
+              ),
+              if (yer.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _etiket(yer, simge: Icons.place),
               ],
-            ),
+              if ((kart["hakkinda"] ?? "").toString().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  kart["hakkinda"].toString(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13.5, height: 1.35),
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _etiket(String metin, {IconData? simge}) => Container(
+  Widget _etiket(String metin, {IconData? simge, Color? nokta}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.5),
@@ -685,6 +706,14 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (nokta != null) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: nokta, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+            ],
             if (simge != null) ...[
               Icon(simge, color: Colors.white70, size: 14),
               const SizedBox(width: 5),
