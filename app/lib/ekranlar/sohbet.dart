@@ -6,7 +6,15 @@ class SohbetEkrani extends StatefulWidget {
   final String sohbetId;
   final String baslik;
   final String? foto;
-  const SohbetEkrani({super.key, required this.sohbetId, required this.baslik, this.foto});
+  /// Dogrulanmis hesap (model / Buluvo ekibi) - adin yaninda mavi tik.
+  final bool mavi;
+  const SohbetEkrani({
+    super.key,
+    required this.sohbetId,
+    required this.baslik,
+    this.foto,
+    this.mavi = false,
+  });
 
   @override
   State<SohbetEkrani> createState() => _SohbetEkraniDurum();
@@ -133,11 +141,16 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             child: widget.foto == null ? const Icon(Icons.person, size: 18, color: blvSolukGri) : null,
           ),
           const SizedBox(width: 10),
-          Expanded(
+          Flexible(
             child: Text(widget.baslik,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ),
+          if (widget.mavi) ...[
+            const SizedBox(width: 5),
+            const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 18),
+          ],
+          const Spacer(),
         ]),
       ),
       body: Column(
@@ -205,7 +218,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 82),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
         decoration: const BoxDecoration(
           color: blvKabuk,
           border: Border(top: BorderSide(color: blvCizgi)),
