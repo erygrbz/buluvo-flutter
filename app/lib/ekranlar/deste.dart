@@ -358,6 +358,10 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     _getir(ilk: true);
   }
 
+  /// Yuzen alt menunun kapladigi yukseklik (serit 64 + kenar bosluk 10)
+  /// ve cihazin sistem cubugu. Eylem dugmeleri bunun uzerinde durur.
+  double get _altGuvenli => MediaQuery.of(context).viewPadding.bottom + 92;
+
   bool get _suzgecAcikMi =>
       _yasMin > 18 || _yasMax < 65 || (_sehir ?? "").isNotEmpty || (_niyet ?? "").isNotEmpty;
 
@@ -493,7 +497,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       children: [
         icerik,
         if (_kartlar.isNotEmpty && !_yukleniyor && _hata == null)
-          Positioned(left: 0, right: 0, bottom: 96, child: _eylemler()),
+          Positioned(left: 0, right: 0, bottom: _altGuvenli, child: _eylemler()),
         Positioned(
           top: 0,
           left: 0,
@@ -604,7 +608,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
 
         Positioned(
           right: 14,
-          bottom: 108,
+          bottom: _altGuvenli + 14,
           child: GestureDetector(
             onTap: () => _profilAc(kart),
             child: Container(
@@ -622,7 +626,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         Positioned(
           left: 18,
           right: 18,
-          bottom: 150,
+          bottom: _altGuvenli + 58,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
