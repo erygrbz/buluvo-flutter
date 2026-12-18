@@ -1,4 +1,5 @@
 import "dart:async";
+import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 
 import "../api.dart";
@@ -109,7 +110,9 @@ class _KabukDurum extends State<Kabuk> {
             ),
         ],
       ),
-      extendBody: true,
+      // Alt menu yalnizca Kaydir sekmesinde icerigin uzerine biner;
+      // diger sekmelerde icerigin altinda kalir ki dugmeler gizlenmesin.
+      extendBody: _sekme == 0,
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -255,7 +258,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                   : RefreshIndicator(
                       onRefresh: yenile,
                       child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
@@ -288,11 +291,16 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                     color: blvYuzey,
                     child: const Icon(Icons.person, size: 48, color: blvSolukGri),
                   )
-                : Image.network(foto, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                          color: blvYuzey,
-                          child: const Icon(Icons.person, size: 48, color: blvSolukGri),
-                        )),
+                : CachedNetworkImage(
+                    imageUrl: foto,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(color: blvYuzey),
+                    errorWidget: (_, __, ___) => Container(
+                      color: blvYuzey,
+                      child: const Icon(Icons.broken_image_outlined,
+                          size: 40, color: blvSolukGri),
+                    ),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
