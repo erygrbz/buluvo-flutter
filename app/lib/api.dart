@@ -150,6 +150,8 @@ class Api {
     required String aranan,
     required String sehir,
     String? ilce,
+    String? sifre,
+    String? dogumTarihi,
   }) async {
     final d = await post("/v1/kayit/tamamla", {
       "eposta": eposta,
@@ -160,6 +162,8 @@ class Api {
       "aranan": aranan,
       "sehir": sehir,
       if (ilce != null && ilce.isNotEmpty) "ilce": ilce,
+      if (sifre != null && sifre.isNotEmpty) "sifre": sifre,
+      if (dogumTarihi != null) "dogumTarihi": dogumTarihi,
     });
     await tokenYaz(d["token"] as String);
   }
@@ -205,6 +209,7 @@ class Api {
     required String aranan,
     required String sehir,
     String? ilce,
+    String? dogumTarihi,
   }) async {
     await post("/v1/profil/tamamla", {
       "ad": ad,
@@ -213,6 +218,7 @@ class Api {
       "aranan": aranan,
       "sehir": sehir,
       if (ilce != null && ilce.isNotEmpty) "ilce": ilce,
+      if (dogumTarihi != null) "dogumTarihi": dogumTarihi,
     });
   }
 
