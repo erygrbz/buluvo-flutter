@@ -123,7 +123,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
           children: [
             Icon(simge, size: 54, color: blvSolukGri),
             const SizedBox(height: 12),
-            Text(metin, style: const TextStyle(color: blvGri)),
+            Text(metin, style: TextStyle(color: blvGri)),
             const SizedBox(height: 12),
             TextButton(onPressed: yenile, child: const Text("Tekrar dene")),
           ],
