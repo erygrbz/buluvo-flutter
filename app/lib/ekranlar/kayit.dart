@@ -218,14 +218,14 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const Text("E-posta adresin",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        const Text("Once seni taniyalim, dogrulama kodunu en sonda gonderecegiz.",
+        Text("Once seni taniyalim, dogrulama kodunu en sonda gonderecegiz.",
             style: TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
           controller: _eposta,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: "E-posta",
             prefixIcon: Icon(Icons.alternate_email, color: blvSolukGri),
           ),
@@ -244,7 +244,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const SizedBox(height: 8),
         Text("${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik. "
             "Kodu yazinca hesabin acilacak.",
-            style: const TextStyle(color: blvGri, height: 1.4)),
+            style: TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
           controller: _kod,
@@ -267,7 +267,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Kodu tekrar gonder"),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           "Kod gelmediyse gereksiz (spam) klasorune de bak.",
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: blvSolukGri),
@@ -281,7 +281,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         TextField(
           controller: _ad,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: "Adin",
             prefixIcon: Icon(Icons.badge_outlined, color: blvSolukGri),
           ),
@@ -305,7 +305,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           obscureText: !_sifreGorunsun,
           decoration: InputDecoration(
             labelText: "Sifre (en az 6 karakter)",
-            prefixIcon: const Icon(Icons.lock_outline, color: blvSolukGri),
+            prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
             suffixIcon: IconButton(
               icon: Icon(_sifreGorunsun ? Icons.visibility_off : Icons.visibility,
                   color: blvSolukGri, size: 20),
@@ -347,7 +347,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           basinca: _mesgul ? null : _bilgileriOnayla,
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           "Hesap olusturarak kullanim kosullarini ve gizlilik politikasini kabul etmis olursun. "
           "Buluvo yalnizca 18 yas ve uzeri icindir.",
           style: TextStyle(fontSize: 12, color: blvGri),
@@ -372,7 +372,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
                     color: secili == e.key ? Colors.white : blvGri,
                     fontWeight: FontWeight.w600,
                   ),
-                  side: const BorderSide(color: blvCizgi),
+                  side: BorderSide(color: blvCizgi),
                   onSelected: (_) => sec(e.key),
                 ))
             .toList(),
