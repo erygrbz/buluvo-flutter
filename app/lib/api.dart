@@ -254,6 +254,21 @@ class Api {
   static Future<Map<String, dynamic>> sohbetBaslat(String hedef) =>
       post("/v1/sohbet/baslat", {"hedef": hedef});
 
+  // --- ilgi alanlari, kisa sorular, profil tamamlanma ---
+
+  /// Ilgi listesi, secimlerim, sorular ve tamamlanma yuzdesi.
+  static Future<Map<String, dynamic>> profilEkstra() => get("/v1/profil-ekstra");
+
+  /// Secilen ilgi alanlari ve soru cevaplarini kaydeder.
+  static Future<Map<String, dynamic>> profilEkstraYaz({
+    List<String>? ilgiler,
+    Map<String, String>? cevaplar,
+  }) =>
+      post("/v1/profil-ekstra", {
+        if (ilgiler != null) "ilgiler": ilgiler,
+        if (cevaplar != null) "cevaplar": cevaplar,
+      });
+
   /// Il ve ilce listesi (sunucudan, bir kez indirilir).
   static Future<Map<String, dynamic>> yerler() => get("/v1/yerler");
 
