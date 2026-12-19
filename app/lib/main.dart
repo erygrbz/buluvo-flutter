@@ -33,6 +33,7 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
   /// Acilis: kayitli oturum okunur, bildirim ve odeme altyapisi kurulur.
   Future<void> _baslat() async {
     await Api.baslat();
+    await BlvTema.baslat();
     unawaited(Bildirim.baslat());
     unawaited(Odeme.baslat());
     // Buluvo karsilamasi bir an gorunsun
@@ -52,15 +53,24 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
 
   @override
   Widget build(BuildContext baglam) {
-    return MaterialApp(
-      title: "Buluvo",
-      debugShowCheckedModeBanner: false,
-      theme: blvTema(),
-      home: !_hazir
-          ? const AcilisEkrani()
-          : _oturum
-              ? Kabuk(cikisYapildi: () => _oturumDegisti(false))
-              : GirisEkrani(girisYapildi: () => _oturumDegisti(true)),
+    // Tema secimi degisince (veya telefon koyu/acik moda gecince)
+    // tum agac yeniden kurulur; renk getterlari yeni paleti okur.
+    return ValueListenableBuilder<BlvTemaKipi>(
+      valueListenable: BlvTema.kip,
+      builder: (b, kip, _) {
+        final sistem = MediaQuery.platformBrightnessOf(b);
+        blvAcikTema = BlvTema.acikMi(sistem);
+        return MaterialApp(
+          title: "Buluvo",
+          debugShowCheckedModeBanner: false,
+          theme: blvTema(),
+          home: !_hazir
+              ? const AcilisEkrani()
+              : _oturum
+                  ? Kabuk(cikisYapildi: () => _oturumDegisti(false))
+                  : GirisEkrani(girisYapildi: () => _oturumDegisti(true)),
+        );
+      },
     );
   }
 }
