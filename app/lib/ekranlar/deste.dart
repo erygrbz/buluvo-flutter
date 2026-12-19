@@ -285,7 +285,6 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     final sonuc = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: blvYuzey,
-      surfaceTintColor: Colors.transparent,
       barrierColor: Colors.black54,
       elevation: 0,
       isScrollControlled: true,
