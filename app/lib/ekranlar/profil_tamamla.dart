@@ -77,7 +77,7 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          const Text(
+          Text(
             "Seni destede gosterebilmemiz icin birkac bilgi yeterli.",
             style: TextStyle(color: blvGri, height: 1.4),
           ),
@@ -85,7 +85,7 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
           TextField(
             controller: _ad,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: "Adin",
               prefixIcon: Icon(Icons.badge_outlined, color: blvSolukGri),
             ),
@@ -160,7 +160,7 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
             basinca: _hazir && !_calisiyor ? _kaydet : null,
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             "Buluvo yalnizca 18 yas ve uzeri icindir.",
             textAlign: TextAlign.center,
             style: TextStyle(color: blvSolukGri, fontSize: 12),
