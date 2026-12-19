@@ -76,6 +76,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
           sohbetId: d["sohbet"].toString(),
           baslik: (k["ad"] ?? "Sohbet").toString(),
           foto: Api.fotoUrl(k["foto"]),
+          kisiId: k["id"]?.toString(),
           mavi: k["model"] == true || k["dogrulanmis"] == true,
         ),
       ));
