@@ -113,7 +113,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                 children: [
                   const Center(child: BlvLogo(boyut: 54)),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     "Yeni insanlarla tanis, sohbete basla",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: blvGri, fontSize: 15, fontWeight: FontWeight.w500),
@@ -121,7 +121,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                   const SizedBox(height: 30),
                   _kart(),
                   const SizedBox(height: 18),
-                  const Row(children: [
+                  Row(children: [
                     Expanded(child: Divider(color: blvCizgi)),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
@@ -145,7 +145,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                     child: const Text("Buluvo'da yeniyim - hesap olustur"),
                   ),
                   const SizedBox(height: 22),
-                  const Text(
+                  Text(
                     "Buluvo yalnizca 18 yas ve uzeri icindir.",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: blvSolukGri, fontSize: 12),
@@ -166,7 +166,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.white,
             foregroundColor: const Color(0xFF1F1F1F),
-            side: const BorderSide(color: Colors.white24, width: 1),
+            side: BorderSide(color: blvCizgi, width: 1),
           ),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -204,7 +204,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                       ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik."
                       : "E-postana kod gonderelim, sifre gerekmez.")
                   : "Kullanici adin (e-posta) ve sifrenle gir.",
-              style: const TextStyle(color: blvGri, fontSize: 13.5, height: 1.4),
+              style: TextStyle(color: blvGri, fontSize: 13.5, height: 1.4),
             ),
             const SizedBox(height: 20),
             TextField(
@@ -213,7 +213,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: "Kullanici adi (e-posta)",
                 prefixIcon: Icon(Icons.person_outline, color: blvSolukGri),
               ),
@@ -225,7 +225,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                 obscureText: !_sifreGorunsun,
                 decoration: InputDecoration(
                   labelText: "Sifre",
-                  prefixIcon: const Icon(Icons.lock_outline, color: blvSolukGri),
+                  prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
                   suffixIcon: IconButton(
                     icon: Icon(_sifreGorunsun ? Icons.visibility_off : Icons.visibility,
                         color: blvSolukGri, size: 20),
