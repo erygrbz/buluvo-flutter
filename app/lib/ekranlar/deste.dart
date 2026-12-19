@@ -31,6 +31,8 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   int _yasMax = 65;
   String? _sehir;
   String? _niyet;
+  int _mesafe = 201;      // 201 = "200+ km" = sinir yok
+  String? _cinsiyet;      // null = hepsi, "kadin", "erkek"
 
   // Boost
   int _boostKalan = 0;
@@ -60,6 +62,8 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     if (_yasMax < 65) p.add("yasMax=$_yasMax");
     if ((_sehir ?? "").isNotEmpty) p.add("sehir=${Uri.encodeQueryComponent(_sehir!)}");
     if ((_niyet ?? "").isNotEmpty) p.add("niyet=$_niyet");
+    if (_mesafe < 201) p.add("mesafe=$_mesafe");
+    if ((_cinsiyet ?? "").isNotEmpty) p.add("cinsiyet=$_cinsiyet");
     return p.join("&");
   }
 
@@ -193,6 +197,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
           sohbetId: d["sohbet"].toString(),
           baslik: (kart["ad"] ?? "Sohbet").toString(),
           foto: Api.fotoUrl(kart["foto"]),
+          kisiId: kart["id"]?.toString(),
           mavi: kart["dogrulanmis"] == true || kart["model"] == true,
         ),
       ));
@@ -251,6 +256,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     builder: (_) => SohbetEkrani(
                       sohbetId: sohbetId,
                       baslik: (kart["ad"] ?? "Sohbet").toString(),
+                      kisiId: kart["id"]?.toString(),
                       mavi: kart["dogrulanmis"] == true || kart["model"] == true,
                     ),
                   ));
@@ -271,78 +277,179 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     int yasMax = _yasMax;
     String? sehir = _sehir;
     String? niyet = _niyet;
+    int mesafe = _mesafe;
+    String? cinsiyet = _cinsiyet;
+
+    String mesafeYazi(int m) => m >= 201 ? "200+ km" : "$m km";
 
     final sonuc = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: blvYuzey,
+      surfaceTintColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      elevation: 0,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (b) => StatefulBuilder(
-        builder: (b2, yenile) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 18, 20, MediaQuery.of(b2).viewInsets.bottom + 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42, height: 4,
-                  decoration: BoxDecoration(
-                    color: blvCizgi, borderRadius: BorderRadius.circular(2)),
+        builder: (b2, yenile) {
+          Widget baslik(String t) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(t,
+                    style: const TextStyle(
+                        color: blvGri, fontSize: 13, fontWeight: FontWeight.w700)),
+              );
+
+          Widget secenek(String etiket, bool secili, VoidCallback basinca) => Expanded(
+                child: GestureDetector(
+                  onTap: basinca,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: secili ? blvPembe : blvZemin,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: secili ? blvPembe : blvCizgi),
+                    ),
+                    child: Text(
+                      etiket,
+                      style: TextStyle(
+                        color: secili ? Colors.white : blvGri,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text("Filtre", style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 18),
-              Text("Yas araligi: $yasMin - $yasMax",
-                  style: const TextStyle(color: blvGri, fontWeight: FontWeight.w600)),
-              RangeSlider(
-                values: RangeValues(yasMin.toDouble(), yasMax.toDouble()),
-                min: 18, max: 65, divisions: 47,
-                activeColor: blvPembe,
-                inactiveColor: blvCizgi,
-                labels: RangeLabels("$yasMin", "$yasMax"),
-                onChanged: (v) => yenile(() {
-                  yasMin = v.start.round();
-                  yasMax = v.end.round();
-                }),
-              ),
-              const SizedBox(height: 6),
-              TextFormField(
-                initialValue: sehir ?? "",
-                decoration: const InputDecoration(labelText: "Sehir (bos birak: hepsi)"),
-                onChanged: (v) => sehir = v.trim(),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: niyet,
-                decoration: const InputDecoration(labelText: "Niyet"),
-                dropdownColor: blvYuzey,
-                items: const [
-                  DropdownMenuItem(value: null, child: Text("Hepsi")),
-                  DropdownMenuItem(value: "evlilik", child: Text("Evlilik")),
-                  DropdownMenuItem(value: "ciddi_iliski", child: Text("Ciddi iliski")),
-                  DropdownMenuItem(value: "arkadaslik", child: Text("Arkadaslik")),
-                  DropdownMenuItem(value: "kisa_sureli", child: Text("Kisa sureli")),
+              );
+
+          return Container(
+            decoration: const BoxDecoration(
+              color: blvYuzey,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding:
+                EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(b2).viewInsets.bottom + 22),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: blvCizgi, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text("Filtre",
+                      style: TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w800, color: blvLacivert)),
+                  const SizedBox(height: 20),
+                  baslik("Kimi ariyorsun"),
+                  Row(
+                    children: [
+                      secenek("Kadin", cinsiyet == "kadin",
+                          () => yenile(() => cinsiyet = "kadin")),
+                      const SizedBox(width: 8),
+                      secenek("Erkek", cinsiyet == "erkek",
+                          () => yenile(() => cinsiyet = "erkek")),
+                      const SizedBox(width: 8),
+                      secenek("Hepsi", cinsiyet == null, () => yenile(() => cinsiyet = null)),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  baslik("Yas araligi"),
+                  Text("$yasMin - $yasMax",
+                      style: const TextStyle(
+                          color: blvLacivert, fontSize: 16, fontWeight: FontWeight.w700)),
+                  RangeSlider(
+                    values: RangeValues(yasMin.toDouble(), yasMax.toDouble()),
+                    min: 18,
+                    max: 65,
+                    divisions: 47,
+                    labels: RangeLabels("$yasMin", "$yasMax"),
+                    onChanged: (v) => yenile(() {
+                      yasMin = v.start.round();
+                      yasMax = v.end.round();
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  baslik("Mesafe"),
+                  Text(mesafeYazi(mesafe),
+                      style: const TextStyle(
+                          color: blvLacivert, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Slider(
+                    value: mesafe.toDouble(),
+                    min: 1,
+                    max: 201,
+                    divisions: 200,
+                    label: mesafeYazi(mesafe),
+                    onChanged: (v) => yenile(() => mesafe = v.round()),
+                  ),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("1 km", style: TextStyle(color: blvSolukGri, fontSize: 12)),
+                      Text("200+ km", style: TextStyle(color: blvSolukGri, fontSize: 12)),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  baslik("Sehir"),
+                  TextFormField(
+                    initialValue: sehir ?? "",
+                    style: const TextStyle(color: blvLacivert),
+                    cursorColor: blvPembe,
+                    decoration: const InputDecoration(
+                      filled: true,
+                      fillColor: blvZemin,
+                      hintText: "Bos birak: hepsi",
+                    ),
+                    onChanged: (v) => sehir = v.trim(),
+                  ),
+                  const SizedBox(height: 20),
+                  baslik("Niyet"),
+                  DropdownButtonFormField<String>(
+                    initialValue: niyet,
+                    isExpanded: true,
+                    dropdownColor: blvYuzey,
+                    iconEnabledColor: blvGri,
+                    style: const TextStyle(color: blvLacivert, fontSize: 15),
+                    decoration: const InputDecoration(filled: true, fillColor: blvZemin),
+                    items: const [
+                      DropdownMenuItem(value: null, child: Text("Hepsi")),
+                      DropdownMenuItem(value: "evlilik", child: Text("Evlilik")),
+                      DropdownMenuItem(value: "ciddi_iliski", child: Text("Ciddi iliski")),
+                      DropdownMenuItem(value: "arkadaslik", child: Text("Arkadaslik")),
+                      DropdownMenuItem(value: "kisa_sureli", child: Text("Kisa sureli")),
+                    ],
+                    onChanged: (v) => yenile(() => niyet = v),
+                  ),
+                  const SizedBox(height: 24),
+                  BlvGecisButon(metin: "Uygula", basinca: () => Navigator.pop(b2, true)),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => yenile(() {
+                        yasMin = 18;
+                        yasMax = 65;
+                        sehir = null;
+                        niyet = null;
+                        mesafe = 201;
+                        cinsiyet = null;
+                      }),
+                      child: const Text("Filtreyi temizle"),
+                    ),
+                  ),
                 ],
-                onChanged: (v) => yenile(() => niyet = v),
               ),
-              const SizedBox(height: 22),
-              BlvGecisButon(metin: "Uygula", basinca: () => Navigator.pop(b2, true)),
-              const SizedBox(height: 6),
-              Center(
-                child: TextButton(
-                  onPressed: () => yenile(() {
-                    yasMin = 18; yasMax = 65; sehir = null; niyet = null;
-                  }),
-                  child: const Text("Filtreyi temizle"),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
 
@@ -352,6 +459,8 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       _yasMax = yasMax;
       _sehir = (sehir ?? "").isEmpty ? null : sehir;
       _niyet = niyet;
+      _mesafe = mesafe;
+      _cinsiyet = cinsiyet;
       _kartlar.clear();
       _gecilen.clear();
     });
@@ -363,7 +472,12 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   double get _altGuvenli => 14;
 
   bool get _suzgecAcikMi =>
-      _yasMin > 18 || _yasMax < 65 || (_sehir ?? "").isNotEmpty || (_niyet ?? "").isNotEmpty;
+      _yasMin > 18 ||
+      _yasMax < 65 ||
+      (_sehir ?? "").isNotEmpty ||
+      (_niyet ?? "").isNotEmpty ||
+      _mesafe < 201 ||
+      (_cinsiyet ?? "").isNotEmpty;
 
   // ---------- gorunum ----------
 
