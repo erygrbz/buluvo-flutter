@@ -105,7 +105,7 @@ ThemeData blvTema() {
       style: OutlinedButton.styleFrom(
         foregroundColor: blvLacivert,
         minimumSize: const Size.fromHeight(52),
-        side: const BorderSide(color: blvCizgi, width: 1.5),
+        side: BorderSide(color: blvCizgi, width: 1.5),
         textStyle: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
@@ -121,11 +121,11 @@ ThemeData blvTema() {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: blvCizgi),
+        side: BorderSide(color: blvCizgi),
       ),
     ),
     // Alt sayfalar ve diyaloglar her zaman koyu kalsin (M3 yuzey tonunu kapat).
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: blvYuzey,
       modalBackgroundColor: blvYuzey,
       surfaceTintColor: Colors.transparent,
@@ -135,14 +135,14 @@ ThemeData blvTema() {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: blvYuzey,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: TextStyle(
           color: blvLacivert, fontSize: 18, fontWeight: FontWeight.w700),
       contentTextStyle: TextStyle(color: blvGri, fontSize: 14.5, height: 1.4),
     ),
-    popupMenuTheme: const PopupMenuThemeData(
+    popupMenuTheme: PopupMenuThemeData(
       color: blvYuzey,
       surfaceTintColor: Colors.transparent,
       textStyle: TextStyle(color: blvLacivert),
@@ -165,15 +165,15 @@ ThemeData blvTema() {
       labelStyle: GoogleFonts.plusJakartaSans(color: blvGri),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: blvCizgi),
+        borderSide: BorderSide(color: blvCizgi),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: blvCizgi),
+        borderSide: BorderSide(color: blvCizgi),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: blvPembe, width: 1.6),
+        borderSide: BorderSide(color: blvPembe, width: 1.6),
       ),
     ),
   );
