@@ -1,11 +1,26 @@
+import "dart:convert";
+import "dart:typed_data";
+import "dart:ui" as ui;
+
+import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
+import "package:image_picker/image_picker.dart";
+
 import "../api.dart";
 import "../tema.dart";
+import "profil_detay.dart";
+
+/// Bulanik fotografi acmanin jeton bedeli (sunucu da ayni degeri uygular).
+const int kFotoAcBedel = 10;
 
 class SohbetEkrani extends StatefulWidget {
   final String sohbetId;
   final String baslik;
   final String? foto;
+
+  /// Karsidaki kisinin uye kimligi - basliga dokununca profili acilir.
+  final String? kisiId;
+
   /// Dogrulanmis hesap (model / Buluvo ekibi) - adin yaninda mavi tik.
   final bool mavi;
   const SohbetEkrani({
@@ -13,6 +28,7 @@ class SohbetEkrani extends StatefulWidget {
     required this.sohbetId,
     required this.baslik,
     this.foto,
+    this.kisiId,
     this.mavi = false,
   });
 
@@ -26,8 +42,22 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   List<Map<String, dynamic>> _mesajlar = [];
   bool _yukleniyor = true;
   bool _gonderiliyor = false;
+  bool _fotoGidiyor = false;
+  bool _emojiAcik = false;
   String? _hata;
   bool _dinliyor = false;
+
+  /// Cagiran ekran kimligi vermediyse sunucu yanitindan ogrenilir.
+  String? _kisiId;
+
+  static const List<String> _emojiler = [
+    "😀", "😁", "😂", "🤣", "😊", "😍", "🥰", "😘",
+    "😉", "😎", "🤗", "🤔", "😴", "😢", "😭", "😡",
+    "👍", "👎", "👏", "🙏", "💪", "🤝", "👋", "✌️",
+    "❤️", "🧡", "💛", "💚", "💙", "💜", "💔", "💕",
+    "🔥", "✨", "🎉", "🎁", "🌹", "🌸", "☀️", "🌙",
+    "☕", "🍀", "🍕", "🍰", "🥂", "🎵", "⚽", "✈️",
+  ];
 
   @override
   void initState() {
@@ -51,14 +81,27 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       if (!mounted) return;
       final gelen = (d["mesajlar"] as List).cast<Map<String, dynamic>>();
       final degisti = gelen.length != _mesajlar.length;
-      setState(() { _mesajlar = gelen; _yukleniyor = false; _hata = null; });
+      final k = d["kisi"];
+      if (k is Map && k["id"] != null) _kisiId = k["id"].toString();
+      if (d["kisiId"] != null) _kisiId = d["kisiId"].toString();
+      setState(() {
+        _mesajlar = gelen;
+        _yukleniyor = false;
+        _hata = null;
+      });
       if (ilk || degisti) _dibeKay();
     } on ApiHata catch (h) {
       if (!mounted) return;
-      setState(() { _yukleniyor = false; if (ilk) _hata = h.mesaj; });
+      setState(() {
+        _yukleniyor = false;
+        if (ilk) _hata = h.mesaj;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _yukleniyor = false; if (ilk) _hata = "Baglanti kurulamadi."; });
+      setState(() {
+        _yukleniyor = false;
+        if (ilk) _hata = "Baglanti kurulamadi.";
+      });
     }
   }
 
@@ -104,13 +147,13 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     });
   }
 
-  Future<void> _gonder() async {
-    final metin = _giris.text.trim();
+  Future<void> _gonder({String? hazirMetin}) async {
+    final metin = (hazirMetin ?? _giris.text).trim();
     if (metin.isEmpty || _gonderiliyor) return;
     setState(() => _gonderiliyor = true);
     try {
       await Api.mesajGonder(widget.sohbetId, metin);
-      _giris.clear();
+      if (hazirMetin == null) _giris.clear();
       await _getir();
     } on ApiHata catch (h) {
       if (!mounted) return;
@@ -126,6 +169,114 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     }
   }
 
+  /// Emojiye basinca: kutu bossa dogrudan gonderir, yazi varsa sonuna ekler.
+  void _emojiSec(String e) {
+    if (_giris.text.trim().isEmpty) {
+      _gonder(hazirMetin: e);
+    } else {
+      final s = _giris.selection;
+      final t = _giris.text;
+      if (s.start >= 0 && s.end >= 0 && s.start <= t.length) {
+        _giris.text = t.replaceRange(s.start, s.end, e);
+        _giris.selection = TextSelection.collapsed(offset: s.start + e.length);
+      } else {
+        _giris.text = t + e;
+        _giris.selection = TextSelection.collapsed(offset: _giris.text.length);
+      }
+      setState(() {});
+    }
+  }
+
+  // ---------- fotograf ----------
+
+  /// Fotografin 24 piksellik kucuk hali - alici jeton odeyene kadar
+  /// sunucu yalnizca bunu verir, bu yuzden kilit gercektir.
+  Future<String> _onizlemeUret(Uint8List ham) async {
+    final kod = await ui.instantiateImageCodec(ham, targetWidth: 24);
+    final kare = await kod.getNextFrame();
+    final veri = await kare.image.toByteData(format: ui.ImageByteFormat.png);
+    kare.image.dispose();
+    return base64Encode(veri!.buffer.asUint8List());
+  }
+
+  Future<void> _fotoGonder() async {
+    if (_fotoGidiyor) return;
+    try {
+      final secici = ImagePicker();
+      final dosya = await secici.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1280,
+        imageQuality: 82,
+      );
+      if (dosya == null) return;
+      setState(() => _fotoGidiyor = true);
+
+      final ham = await dosya.readAsBytes();
+      if (ham.lengthInBytes > 8 * 1024 * 1024) {
+        if (mounted) blvBildir(context, "Fotograf cok buyuk (en fazla 8 MB).", hata: true);
+        return;
+      }
+      final onizleme = await _onizlemeUret(ham);
+      await Api.mesajFotoGonder(widget.sohbetId, base64Encode(ham), onizleme);
+      await _getir();
+    } on ApiHata catch (h) {
+      if (mounted) blvBildir(context, h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Fotograf gonderilemedi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _fotoGidiyor = false);
+    }
+  }
+
+  Future<void> _fotoAc(Map<String, dynamic> m) async {
+    final id = m["id"]?.toString();
+    if (id == null) return;
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (b) => AlertDialog(
+        backgroundColor: blvYuzey,
+        surfaceTintColor: Colors.transparent,
+        title: const Text("Fotografi ac"),
+        content: const Text(
+            "Bu fotografin net halini gormek icin $kFotoAcBedel jeton harcanacak."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: blvPembe, minimumSize: const Size(96, 44)),
+            onPressed: () => Navigator.pop(b, true),
+            child: const Text("Ac"),
+          ),
+        ],
+      ),
+    );
+    if (onay != true) return;
+    try {
+      await Api.mesajFotoAc(id);
+      if (!mounted) return;
+      await CachedNetworkImage.evictFromCache(Api.mesajFotoUrl(id, kilitli: true));
+      await _getir();
+      if (mounted) blvBildir(context, "Fotograf acildi.");
+    } on ApiHata catch (h) {
+      if (!mounted) return;
+      blvBildir(context, h.jetonYetersiz ? "Jeton bakiyen yetersiz." : h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Fotograf acilamadi.", hata: true);
+    }
+  }
+
+  /// Baslikta isme/fotografa dokununca kisinin profilini (bio dahil) acar.
+  void _profilAc() {
+    final id = widget.kisiId ?? _kisiId;
+    if (id == null || id.isEmpty) {
+      blvBildir(context, "Profil bilgisi bulunamadi.");
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ProfilDetayEkrani(uyeId: id)),
+    );
+  }
+
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
@@ -133,29 +284,38 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       appBar: AppBar(
         titleSpacing: 0,
         centerTitle: false,
-        title: Row(children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: blvCizgi,
-            backgroundImage: widget.foto != null ? NetworkImage(widget.foto!) : null,
-            child: widget.foto == null ? const Icon(Icons.person, size: 18, color: blvSolukGri) : null,
-          ),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(widget.baslik,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          ),
-          if (widget.mavi) ...[
-            const SizedBox(width: 5),
-            const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 18),
-          ],
-          const Spacer(),
-        ]),
+        title: InkWell(
+          onTap: _profilAc,
+          borderRadius: BorderRadius.circular(12),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: blvCizgi,
+              backgroundImage: widget.foto != null ? NetworkImage(widget.foto!) : null,
+              child: widget.foto == null
+                  ? const Icon(Icons.person, size: 18, color: blvSolukGri)
+                  : null,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(widget.baslik,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+            if (widget.mavi) ...[
+              const SizedBox(width: 5),
+              const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 18),
+            ],
+            const SizedBox(width: 2),
+            const Icon(Icons.chevron_right_rounded, color: blvSolukGri, size: 20),
+            const Spacer(),
+          ]),
+        ),
       ),
       body: Column(
         children: [
           Expanded(child: _akis()),
+          if (_emojiAcik) _emojiPaneli(),
           _girisCubugu(),
         ],
       ),
@@ -184,24 +344,29 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   /// Karsidan gelen: SOLDA, kalin. (Kullanicinin istedigi duzen.)
   Widget _balon(Map<String, dynamic> m) {
     final benim = m["benim"] == true;
+    final foto = (m["tur"] ?? "metin").toString() == "foto";
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         crossAxisAlignment: benim ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-            child: Text(
-              (m["metin"] ?? "").toString(),
-              textAlign: benim ? TextAlign.right : TextAlign.left,
-              style: TextStyle(
-                fontSize: 15.5,
-                height: 1.35,
-                color: Colors.white,
-                fontWeight: benim ? FontWeight.w400 : FontWeight.w800,
+          if (foto)
+            _fotoBalonu(m, benim)
+          else
+            ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+              child: Text(
+                (m["metin"] ?? "").toString(),
+                textAlign: benim ? TextAlign.right : TextAlign.left,
+                style: TextStyle(
+                  fontSize: 15.5,
+                  height: 1.35,
+                  color: Colors.white,
+                  fontWeight: benim ? FontWeight.w400 : FontWeight.w800,
+                ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
@@ -214,11 +379,115 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     );
   }
 
+  Widget _fotoBalonu(Map<String, dynamic> m, bool benim) {
+    final id = (m["id"] ?? "").toString();
+    final kilitli = m["kilitli"] == true;
+    final en = MediaQuery.of(context).size.width * 0.62;
+
+    final resim = CachedNetworkImage(
+      imageUrl: Api.mesajFotoUrl(id, kilitli: kilitli),
+      httpHeaders: Api.resimBasliklari,
+      width: en,
+      height: en * 1.25,
+      fit: BoxFit.cover,
+      placeholder: (b, u) => Container(
+        width: en,
+        height: en * 1.25,
+        color: blvYuzey,
+        child: const Center(
+            child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: blvSolukGri))),
+      ),
+      errorWidget: (b, u, e) => Container(
+        width: en,
+        height: en * 1.25,
+        color: blvYuzey,
+        child: const Icon(Icons.image_not_supported_outlined, color: blvSolukGri),
+      ),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (kilitli)
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: resim,
+            )
+          else
+            resim,
+          if (kilitli)
+            Container(
+              width: en,
+              height: en * 1.25,
+              color: Colors.black.withValues(alpha: 0.28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock_rounded, color: Colors.white, size: 30),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Fotograf gizli",
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => _fotoAc(m),
+                    icon: const Icon(Icons.auto_awesome, size: 17),
+                    label: const Text("$kFotoAcBedel jeton ile ac"),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: blvPembe,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      textStyle:
+                          const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emojiPaneli() {
+    return Container(
+      height: 208,
+      decoration: const BoxDecoration(
+        color: blvYuzey,
+        border: Border(top: BorderSide(color: blvCizgi)),
+      ),
+      child: GridView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 8,
+          mainAxisSpacing: 4,
+          crossAxisSpacing: 4,
+        ),
+        itemCount: _emojiler.length,
+        itemBuilder: (b, i) => InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _emojiSec(_emojiler[i]),
+          child: Center(
+            child: Text(_emojiler[i], style: const TextStyle(fontSize: 25)),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _girisCubugu() {
     return SafeArea(
       top: false,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+        padding: const EdgeInsets.fromLTRB(6, 8, 8, 10),
         decoration: const BoxDecoration(
           color: blvKabuk,
           border: Border(top: BorderSide(color: blvCizgi)),
@@ -226,12 +495,34 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            IconButton(
+              onPressed: () => setState(() => _emojiAcik = !_emojiAcik),
+              icon: Icon(
+                _emojiAcik ? Icons.keyboard_alt_outlined : Icons.emoji_emotions_outlined,
+                color: _emojiAcik ? blvPembe : blvGri,
+                size: 24,
+              ),
+              tooltip: "Emoji",
+            ),
+            IconButton(
+              onPressed: _fotoGidiyor ? null : _fotoGonder,
+              icon: _fotoGidiyor
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.2, color: blvGri))
+                  : const Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
+              tooltip: "Fotograf gonder",
+            ),
             Expanded(
               child: TextField(
                 controller: _giris,
                 minLines: 1,
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
+                onTap: () {
+                  if (_emojiAcik) setState(() => _emojiAcik = false);
+                },
                 decoration: const InputDecoration(
                   hintText: "Mesaj yaz...",
                   contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -245,14 +536,15 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: _gonderiliyor ? null : _gonder,
+                onTap: _gonderiliyor ? null : () => _gonder(),
                 child: SizedBox(
                   height: 46,
                   width: 46,
                   child: _gonderiliyor
                       ? const Padding(
                           padding: EdgeInsets.all(13),
-                          child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2.2, color: Colors.white))
                       : const Icon(Icons.send_rounded, color: Colors.white, size: 21),
                 ),
               ),
