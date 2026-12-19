@@ -209,7 +209,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
                       placeholder: (_, __) => Container(color: blvYuzey),
                       errorWidget: (_, __, ___) => Container(
                         color: blvYuzey,
-                        child: const Icon(Icons.image_not_supported_outlined,
+                        child: Icon(Icons.image_not_supported_outlined,
                             color: blvSolukGri, size: 22),
                       ),
                     ),
@@ -260,7 +260,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         ),
         child: _fotoIsliyor
             ? const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)))
-            : const Column(
+            : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.add_a_photo_outlined, color: blvPembe),
@@ -294,7 +294,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     if (_hata != null) {
       return ListView(children: [
         const SizedBox(height: 120),
-        Center(child: Text(_hata!, style: const TextStyle(color: blvGri))),
+        Center(child: Text(_hata!, style: TextStyle(color: blvGri))),
       ]);
     }
     final d = _veri!;
@@ -316,7 +316,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
             backgroundColor: blvCizgi,
             backgroundImage: ilkFoto != null ? CachedNetworkImageProvider(ilkFoto) : null,
             child: ilkFoto == null
-                ? const Icon(Icons.person, size: 54, color: blvSolukGri)
+                ? Icon(Icons.person, size: 54, color: blvSolukGri)
                 : null,
           ),
         ),
@@ -333,7 +333,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           Center(
             child: Text(
               [profil["city"], profil["district"]].where((x) => x != null).join(" · "),
-              style: const TextStyle(color: blvGri),
+              style: TextStyle(color: blvGri),
             ),
           ),
         const SizedBox(height: 20),
@@ -365,14 +365,16 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         if ((profil["bio"] ?? "").toString().isNotEmpty) ...[
           const Text("Hakkinda", style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(profil["bio"].toString(), style: const TextStyle(color: blvLacivert)),
+          Text(profil["bio"].toString(), style: TextStyle(color: blvLacivert)),
           const SizedBox(height: 20),
         ],
         _bilgi("Fotograf",
             bekleyen > 0 ? "$onayli onayli, $bekleyen inceleniyor" : "$onayli onayli"),
         _bilgi("Profil doluluk", "%${profil["completeness"] ?? 0}"),
         if (profil["intent"] != null) _bilgi("Niyet", profil["intent"].toString()),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
+        _temaSecimi(),
+        const SizedBox(height: 22),
         FilledButton.icon(
           onPressed: () => _duzenle(profil),
           icon: const Icon(Icons.edit_outlined),
@@ -398,11 +400,75 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     );
   }
 
+  /// Koyu / Acik / Telefonla ayni secimi.
+  Widget _temaSecimi() {
+    return ValueListenableBuilder<BlvTemaKipi>(
+      valueListenable: BlvTema.kip,
+      builder: (b, secili, _) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+          color: blvYuzey,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: blvCizgi),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  blvAcikTema ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  size: 19,
+                  color: blvGri,
+                ),
+                const SizedBox(width: 8),
+                const Text("Gorunum",
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final k in BlvTemaKipi.values) ...[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => BlvTema.ayarla(k),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 140),
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: secili == k ? blvPembe : blvZemin,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: secili == k ? blvPembe : blvCizgi),
+                        ),
+                        child: Text(
+                          BlvTema.etiket(k),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: secili == k ? Colors.white : blvGri,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (k != BlvTemaKipi.values.last) const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _bilgi(String etiket, String deger) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
-            Text(etiket, style: const TextStyle(color: blvGri)),
+            Text(etiket, style: TextStyle(color: blvGri)),
             const Spacer(),
             Text(deger, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
