@@ -236,7 +236,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       [p["city"], p["district"]].where((x) => (x ?? "").toString().isNotEmpty).join(" / "),
-                      style: const TextStyle(color: blvGri),
+                      style: TextStyle(color: blvGri),
                     ),
                   ),
                 if ((p["bio"] ?? "").toString().isNotEmpty) ...[
@@ -279,7 +279,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(baslik, style: const TextStyle(color: blvGri))),
+          SizedBox(width: 120, child: Text(baslik, style: TextStyle(color: blvGri))),
           Expanded(child: Text(d)),
         ],
       ),
