@@ -143,6 +143,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
             sohbetId: s["id"].toString(),
             baslik: (kisi["ad"] ?? "Sohbet").toString(),
             foto: foto,
+            kisiId: kisi["id"]?.toString(),
             mavi: kisi["model"] == true || kisi["dogrulanmis"] == true,
           ),
         ));
