@@ -94,6 +94,39 @@ ThemeData blvTema() {
         side: const BorderSide(color: blvCizgi),
       ),
     ),
+    // Alt sayfalar ve diyaloglar her zaman koyu kalsin (M3 yuzey tonunu kapat).
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: blvYuzey,
+      modalBackgroundColor: blvYuzey,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      modalElevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: blvYuzey,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+          color: blvLacivert, fontSize: 18, fontWeight: FontWeight.w700),
+      contentTextStyle: TextStyle(color: blvGri, fontSize: 14.5, height: 1.4),
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: blvYuzey,
+      surfaceTintColor: Colors.transparent,
+      textStyle: TextStyle(color: blvLacivert),
+    ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: blvPembe,
+      inactiveTrackColor: blvCizgi,
+      thumbColor: blvPembe,
+      overlayColor: blvPembe.withValues(alpha: 0.14),
+      valueIndicatorColor: blvPembe,
+      valueIndicatorTextStyle:
+          const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+      trackHeight: 4,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: blvYuzey,
