@@ -6,6 +6,7 @@ import "package:flutter/material.dart";
 
 import "../api.dart";
 import "../tema.dart";
+import "../yerler.dart";
 import "profil_detay.dart";
 import "sohbet.dart";
 
@@ -235,7 +236,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               Container(
                 width: 68,
                 height: 68,
-                decoration: const BoxDecoration(gradient: blvGecisYumusak, shape: BoxShape.circle),
+                decoration: BoxDecoration(gradient: blvGecisYumusak, shape: BoxShape.circle),
                 child: const Icon(Icons.favorite, color: Colors.white, size: 34),
               ),
               const SizedBox(height: 16),
@@ -245,7 +246,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               Text(
                 "${kart["ad"] ?? "Bu kisi"} ile eslestiniz. Hemen yazmak ister misin?",
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: blvGri, height: 1.4),
+                style: TextStyle(color: blvGri, height: 1.4),
               ),
               const SizedBox(height: 22),
               BlvGecisButon(
@@ -296,7 +297,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
           Widget baslik(String t) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(t,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: blvGri, fontSize: 13, fontWeight: FontWeight.w700)),
               );
 
@@ -325,7 +326,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               );
 
           return Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: blvYuzey,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
@@ -345,7 +346,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text("Filtre",
+                  Text("Filtre",
                       style: TextStyle(
                           fontSize: 19, fontWeight: FontWeight.w800, color: blvLacivert)),
                   const SizedBox(height: 20),
@@ -364,7 +365,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                   const SizedBox(height: 22),
                   baslik("Yas araligi"),
                   Text("$yasMin - $yasMax",
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: blvLacivert, fontSize: 16, fontWeight: FontWeight.w700)),
                   RangeSlider(
                     values: RangeValues(yasMin.toDouble(), yasMax.toDouble()),
@@ -380,7 +381,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                   const SizedBox(height: 10),
                   baslik("Mesafe"),
                   Text(mesafeYazi(mesafe),
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: blvLacivert, fontSize: 16, fontWeight: FontWeight.w700)),
                   Slider(
                     value: mesafe.toDouble(),
@@ -390,7 +391,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     label: mesafeYazi(mesafe),
                     onChanged: (v) => yenile(() => mesafe = v.round()),
                   ),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text("1 km", style: TextStyle(color: blvSolukGri, fontSize: 12)),
@@ -399,17 +400,21 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                   ),
                   const SizedBox(height: 20),
                   baslik("Sehir"),
-                  TextFormField(
-                    initialValue: sehir ?? "",
-                    style: const TextStyle(color: blvLacivert),
-                    cursorColor: blvPembe,
-                    decoration: const InputDecoration(
-                      filled: true,
-                      fillColor: blvZemin,
-                      hintText: "Bos birak: hepsi",
-                    ),
-                    onChanged: (v) => sehir = v.trim(),
+                  // Il/ilce secimi + "Konumumu bul" dugmesi (kayit ekraniyla ayni).
+                  IlIlceSecici(
+                    il: sehir,
+                    ilce: null,
+                    degisti: (il, ilce) => yenile(() => sehir = il),
                   ),
+                  if ((sehir ?? "").isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => yenile(() => sehir = null),
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        label: const Text("Sehir suzgecini kaldir"),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   baslik("Niyet"),
                   DropdownButtonFormField<String>(
@@ -417,8 +422,8 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     isExpanded: true,
                     dropdownColor: blvYuzey,
                     iconEnabledColor: blvGri,
-                    style: const TextStyle(color: blvLacivert, fontSize: 15),
-                    decoration: const InputDecoration(filled: true, fillColor: blvZemin),
+                    style: TextStyle(color: blvLacivert, fontSize: 15),
+                    decoration: InputDecoration(filled: true, fillColor: blvZemin),
                     items: const [
                       DropdownMenuItem(value: null, child: Text("Hepsi")),
                       DropdownMenuItem(value: "evlilik", child: Text("Evlilik")),
@@ -549,10 +554,10 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
             width: 46,
             height: 46,
             child: _boostIsliyor
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.all(14),
                     child: CircularProgressIndicator(strokeWidth: 2, color: blvPembe))
-                : const Icon(Icons.bolt, color: blvPembe, size: 22),
+                : Icon(Icons.bolt, color: blvPembe, size: 22),
           ),
         ),
       );
@@ -665,7 +670,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
             Container(
               width: 84,
               height: 84,
-              decoration: const BoxDecoration(color: blvYuzey, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: blvYuzey, shape: BoxShape.circle),
               child: Icon(simge, size: 38, color: blvPembe),
             ),
             const SizedBox(height: 16),
@@ -673,7 +678,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Text(mesaj,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: blvGri, height: 1.5, fontSize: 15)),
+                  style: TextStyle(color: blvGri, height: 1.5, fontSize: 15)),
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -700,13 +705,13 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
             placeholder: (_, __) => Container(color: blvYuzey),
             errorWidget: (_, __, ___) => Container(
               color: blvYuzey,
-              child: const Icon(Icons.person, size: 90, color: blvSolukGri),
+              child: Icon(Icons.person, size: 90, color: blvSolukGri),
             ),
           )
         else
           Container(
             color: blvYuzey,
-            child: const Icon(Icons.person, size: 90, color: blvSolukGri),
+            child: Icon(Icons.person, size: 90, color: blvSolukGri),
           ),
 
         const DecoratedBox(
