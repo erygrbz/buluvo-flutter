@@ -298,7 +298,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
               backgroundColor: blvCizgi,
               backgroundImage: widget.foto != null ? NetworkImage(widget.foto!) : null,
               child: widget.foto == null
-                  ? const Icon(Icons.person, size: 18, color: blvSolukGri)
+                  ? Icon(Icons.person, size: 18, color: blvSolukGri)
                   : null,
             ),
             const SizedBox(width: 10),
@@ -312,7 +312,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
               const Icon(Icons.verified, color: Color(0xFF3FA9F5), size: 18),
             ],
             const SizedBox(width: 2),
-            const Icon(Icons.chevron_right_rounded, color: blvSolukGri, size: 20),
+            Icon(Icons.chevron_right_rounded, color: blvSolukGri, size: 20),
             const Spacer(),
           ]),
         ),
@@ -330,10 +330,10 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Widget _akis() {
     if (_yukleniyor) return const Center(child: CircularProgressIndicator());
     if (_hata != null) {
-      return Center(child: Text(_hata!, style: const TextStyle(color: blvGri)));
+      return Center(child: Text(_hata!, style: TextStyle(color: blvGri)));
     }
     if (_mesajlar.isEmpty) {
-      return const Center(
+      return Center(
         child: Text("Ilk mesaji sen yaz.", style: TextStyle(color: blvGri)),
       );
     }
@@ -367,7 +367,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                 style: TextStyle(
                   fontSize: 15.5,
                   height: 1.35,
-                  color: Colors.white,
+                  color: blvLacivert,
                   fontWeight: benim ? FontWeight.w400 : FontWeight.w800,
                 ),
               ),
@@ -376,7 +376,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               (m["saat"] ?? "").toString(),
-              style: const TextStyle(fontSize: 11, color: blvSolukGri),
+              style: TextStyle(fontSize: 11, color: blvSolukGri),
             ),
           ),
         ],
@@ -399,7 +399,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         width: en,
         height: en * 1.25,
         color: blvYuzey,
-        child: const Center(
+        child: Center(
             child: SizedBox(
                 width: 22,
                 height: 22,
@@ -409,7 +409,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         width: en,
         height: en * 1.25,
         color: blvYuzey,
-        child: const Icon(Icons.image_not_supported_outlined, color: blvSolukGri),
+        child: Icon(Icons.image_not_supported_outlined, color: blvSolukGri),
       ),
     );
 
@@ -465,7 +465,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Widget _emojiPaneli() {
     return Container(
       height: 208,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: blvYuzey,
         border: Border(top: BorderSide(color: blvCizgi)),
       ),
@@ -493,7 +493,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(6, 8, 8, 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: blvKabuk,
           border: Border(top: BorderSide(color: blvCizgi)),
         ),
@@ -512,11 +512,11 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             IconButton(
               onPressed: _fotoGidiyor ? null : _fotoGonder,
               icon: _fotoGidiyor
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2.2, color: blvGri))
-                  : const Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
+                  : Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
               tooltip: "Fotograf gonder",
             ),
             Expanded(
