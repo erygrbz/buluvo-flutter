@@ -47,6 +47,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   String? _hata;
   bool _dinliyor = false;
 
+  /// Fotograf acma bedeli sunucudan gelir (panelden degistirilebilir).
+  int _fotoBedel = kFotoAcBedel;
+
   /// Cagiran ekran kimligi vermediyse sunucu yanitindan ogrenilir.
   String? _kisiId;
 
@@ -84,6 +87,8 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       final k = d["kisi"];
       if (k is Map && k["id"] != null) _kisiId = k["id"].toString();
       if (d["kisiId"] != null) _kisiId = d["kisiId"].toString();
+      final bd = d["fotoAcBedel"];
+      if (bd is num) _fotoBedel = bd.toInt();
       setState(() {
         _mesajlar = gelen;
         _yukleniyor = false;
@@ -237,8 +242,8 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         backgroundColor: blvYuzey,
         surfaceTintColor: Colors.transparent,
         title: const Text("Fotografi ac"),
-        content: const Text(
-            "Bu fotografin net halini gormek icin $kFotoAcBedel jeton harcanacak."),
+        content: Text(
+            "Bu fotografin net halini gormek icin $_fotoBedel jeton harcanacak."),
         actions: [
           TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
           FilledButton(
@@ -439,7 +444,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                   FilledButton.icon(
                     onPressed: () => _fotoAc(m),
                     icon: const Icon(Icons.auto_awesome, size: 17),
-                    label: const Text("$kFotoAcBedel jeton ile ac"),
+                    label: Text("$_fotoBedel jeton ile ac"),
                     style: FilledButton.styleFrom(
                       backgroundColor: blvPembe,
                       foregroundColor: Colors.white,
