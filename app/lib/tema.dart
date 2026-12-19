@@ -1,36 +1,66 @@
 import "package:flutter/material.dart";
 import "package:google_fonts/google_fonts.dart";
+import "package:shared_preferences/shared_preferences.dart";
 
-/// Buluvo tasarim dili — koyu tema (uygulamanin kendi gorunumu).
-const Color blvMor = Color(0xFFA855F7);      // mesaj dugmesi gecisi (ekrandaki gibi)
-const Color blvOrta = Color(0xFFD83E9E);     // gecisin ortasi
-const Color blvPembe = Color(0xFFF2549D);    // vurgu / aktif sekme
-const Color blvLacivert = Color(0xFFFFFFFF); // ana metin (koyu zeminde beyaz)
-const Color blvGri = Color(0xFFB5AEC6);      // ikincil metin
-const Color blvSolukGri = Color(0xFF7E7794); // pasif ikon
-const Color blvZemin = Color(0xFF0E0B16);    // sayfa arka plani
-const Color blvYuzey = Color(0xFF1A1626);    // kart / alan yuzeyi
-const Color blvCizgi = Color(0xFF2A2438);    // kenarlik
-const Color blvKabuk = Color(0xFF1C1828);    // alt menu seridi
+/// Buluvo tasarim dili — koyu ve acik olmak uzere iki palet.
+/// Renkler sabit degil, *getter*: tema degisince tum ekranlar yeni degeri okur.
+
+// --- koyu palet (varsayilan) ---
+const Color _kMor = Color(0xFFA855F7);
+const Color _kOrta = Color(0xFFD83E9E);
+const Color _kPembe = Color(0xFFF2549D);
+const Color _kMetin = Color(0xFFFFFFFF);
+const Color _kGri = Color(0xFFB5AEC6);
+const Color _kSolukGri = Color(0xFF7E7794);
+const Color _kZemin = Color(0xFF0E0B16);
+const Color _kYuzey = Color(0xFF1A1626);
+const Color _kCizgi = Color(0xFF2A2438);
+const Color _kKabuk = Color(0xFF1C1828);
+
+// --- acik palet (ayni marka pembesi, beyaz zemin) ---
+const Color _aMor = Color(0xFF9333EA);
+const Color _aOrta = Color(0xFFD83E9E);
+const Color _aPembe = Color(0xFFE23F8E);
+const Color _aMetin = Color(0xFF17121F);
+const Color _aGri = Color(0xFF615A72);
+const Color _aSolukGri = Color(0xFF938BA6);
+const Color _aZemin = Color(0xFFFFFFFF);
+const Color _aYuzey = Color(0xFFF5F2F9);
+const Color _aCizgi = Color(0xFFE4DEEE);
+const Color _aKabuk = Color(0xFFFFFFFF);
+
+/// Uygulamanin o anki gorunumu acik mi? BlvTema tarafindan ayarlanir.
+bool blvAcikTema = false;
+
+Color get blvMor => blvAcikTema ? _aMor : _kMor;
+Color get blvOrta => blvAcikTema ? _aOrta : _kOrta;
+Color get blvPembe => blvAcikTema ? _aPembe : _kPembe;
+Color get blvLacivert => blvAcikTema ? _aMetin : _kMetin;
+Color get blvGri => blvAcikTema ? _aGri : _kGri;
+Color get blvSolukGri => blvAcikTema ? _aSolukGri : _kSolukGri;
+Color get blvZemin => blvAcikTema ? _aZemin : _kZemin;
+Color get blvYuzey => blvAcikTema ? _aYuzey : _kYuzey;
+Color get blvCizgi => blvAcikTema ? _aCizgi : _kCizgi;
+Color get blvKabuk => blvAcikTema ? _aKabuk : _kKabuk;
 
 /// Ana marka gecisi (mesaj dugmesi)
-const LinearGradient blvGecis = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [blvMor, blvOrta],
-);
+LinearGradient get blvGecis => LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [blvMor, blvOrta],
+    );
 
 /// Yumusak ikincil gecis (kalp butonu gibi)
-const LinearGradient blvGecisYumusak = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFFFF6BA8), Color(0xFFE03E9B)],
-);
+LinearGradient get blvGecisYumusak => const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFFF6BA8), Color(0xFFE03E9B)],
+    );
 
-/// Koyu zeminde kullanilan golge
+/// Zemine uygun golge
 List<BoxShadow> blvGolge({double y = 10, double bulanik = 30}) => [
       BoxShadow(
-        color: Colors.black.withValues(alpha: 0.45),
+        color: Colors.black.withValues(alpha: blvAcikTema ? 0.10 : 0.45),
         offset: Offset(0, y),
         blurRadius: bulanik,
       ),
@@ -43,7 +73,7 @@ ThemeData blvTema() {
       seedColor: blvPembe,
       primary: blvPembe,
       secondary: blvPembe,
-      brightness: Brightness.dark,
+      brightness: blvAcikTema ? Brightness.light : Brightness.dark,
     ),
     scaffoldBackgroundColor: blvZemin,
   );
@@ -306,4 +336,66 @@ void blvBildir(BuildContext baglam, String mesaj, {bool hata = false}) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );
+}
+
+/// Tema secimi: koyu / acik / telefonla ayni. Secim telefonda saklanir.
+enum BlvTemaKipi { koyu, acik, sistem }
+
+class BlvTema {
+  static const _anahtar = "blv_tema_kipi";
+
+  /// Ekranlarin dinledigi secim. Degisince MaterialApp yeniden kurulur.
+  static final ValueNotifier<BlvTemaKipi> kip =
+      ValueNotifier<BlvTemaKipi>(BlvTemaKipi.koyu);
+
+  static Future<void> baslat() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      switch (p.getString(_anahtar)) {
+        case "acik":
+          kip.value = BlvTemaKipi.acik;
+          break;
+        case "sistem":
+          kip.value = BlvTemaKipi.sistem;
+          break;
+        default:
+          kip.value = BlvTemaKipi.koyu;
+      }
+    } catch (_) {
+      kip.value = BlvTemaKipi.koyu;
+    }
+  }
+
+  static Future<void> ayarla(BlvTemaKipi k) async {
+    kip.value = k;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_anahtar, k.name);
+    } catch (_) {
+      // Kayit olmazsa secim yalnizca bu acilista gecerli olur.
+    }
+  }
+
+  /// Secim + telefonun gorunumunden o anki gercek modu hesaplar.
+  static bool acikMi(Brightness sistem) {
+    switch (kip.value) {
+      case BlvTemaKipi.acik:
+        return true;
+      case BlvTemaKipi.koyu:
+        return false;
+      case BlvTemaKipi.sistem:
+        return sistem == Brightness.light;
+    }
+  }
+
+  static String etiket(BlvTemaKipi k) {
+    switch (k) {
+      case BlvTemaKipi.koyu:
+        return "Koyu";
+      case BlvTemaKipi.acik:
+        return "Acik";
+      case BlvTemaKipi.sistem:
+        return "Telefonla ayni";
+    }
+  }
 }
