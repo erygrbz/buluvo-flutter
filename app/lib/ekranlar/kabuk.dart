@@ -243,9 +243,9 @@ class BegenilerDurum extends State<BegenilerEkrani> {
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : _hata != null
-              ? Center(child: Text(_hata!, style: const TextStyle(color: blvGri)))
+              ? Center(child: Text(_hata!, style: TextStyle(color: blvGri)))
               : _liste.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Padding(
                         padding: EdgeInsets.all(32),
                         child: Text(
@@ -289,7 +289,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
             child: foto == null
                 ? Container(
                     color: blvYuzey,
-                    child: const Icon(Icons.person, size: 48, color: blvSolukGri),
+                    child: Icon(Icons.person, size: 48, color: blvSolukGri),
                   )
                 : CachedNetworkImage(
                     imageUrl: foto,
@@ -297,7 +297,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                     placeholder: (_, __) => Container(color: blvYuzey),
                     errorWidget: (_, __, ___) => Container(
                       color: blvYuzey,
-                      child: const Icon(Icons.broken_image_outlined,
+                      child: Icon(Icons.broken_image_outlined,
                           size: 40, color: blvSolukGri),
                     ),
                   ),
@@ -317,7 +317,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                   Text(k["sehir"].toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: blvGri, fontSize: 12.5)),
+                      style: TextStyle(color: blvGri, fontSize: 12.5)),
               ],
             ),
           ),
