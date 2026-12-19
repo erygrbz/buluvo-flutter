@@ -83,6 +83,12 @@ class Api {
     return d;
   }
 
+  /// Resim indirirken kullanilacak basliklar (sohbet fotograflari korumali).
+  static Map<String, String> get resimBasliklari {
+    final t = _token;
+    return t == null ? const {} : {"authorization": "Bearer $t"};
+  }
+
   static String? fotoUrl(Object? anahtar) {
     final a = anahtar?.toString();
     if (a == null || a.isEmpty) return null;
@@ -227,6 +233,22 @@ class Api {
   static Future<Map<String, dynamic>> fotoYukle(String base64Veri) =>
       post("/v1/foto", {"veri": base64Veri});
   static Future<Map<String, dynamic>> fotoSil(String id) => post("/v1/foto/sil", {"id": id});
+
+  // --- sohbet fotografi (ucretsiz gonderilir, alicida bulanik gelir) ---
+
+  /// Sohbete fotograf gonderir. [tam] net goruntu, [onizleme] 24 piksellik
+  /// kucuk goruntu; alici jeton odeyene kadar yalnizca onizlemeyi alir.
+  static Future<Map<String, dynamic>> mesajFotoGonder(
+          String sohbetId, String tam, String onizleme) =>
+      post("/v1/sohbet/$sohbetId/foto", {"veri": tam, "onizleme": onizleme});
+
+  /// Bulanik fotografi jetonla acar.
+  static Future<Map<String, dynamic>> mesajFotoAc(String mesajId) =>
+      post("/v1/mesaj/$mesajId/ac");
+
+  /// Sohbet fotografinin adresi (oturum basligi ile istenir).
+  static String mesajFotoUrl(String mesajId, {bool kilitli = false}) =>
+      "$kApiTaban/v1/mesaj/$mesajId/foto${kilitli ? "?k=1" : ""}";
 
   /// Kesfet/profil ekranindan dogrudan sohbet acar (eslesme sarti yok).
   static Future<Map<String, dynamic>> sohbetBaslat(String hedef) =>
