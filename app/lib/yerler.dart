@@ -258,7 +258,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
         DropdownButtonFormField<String>(
           initialValue: ilAdlari.contains(_il) ? _il : null,
           isExpanded: true,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: "Il",
             prefixIcon: Icon(Icons.location_city, color: blvSolukGri),
           ),
@@ -280,7 +280,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
           isExpanded: true,
           decoration: InputDecoration(
             labelText: _il == null ? "Ilce (once il sec)" : "Ilce",
-            prefixIcon: const Icon(Icons.place_outlined, color: blvSolukGri),
+            prefixIcon: Icon(Icons.place_outlined, color: blvSolukGri),
           ),
           dropdownColor: blvYuzey,
           items: [
