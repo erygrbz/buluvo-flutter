@@ -57,7 +57,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
     if (_hata != null) {
       return ListView(children: [
         const SizedBox(height: 120),
-        Center(child: Text(_hata!, style: const TextStyle(color: blvGri))),
+        Center(child: Text(_hata!, style: TextStyle(color: blvGri))),
       ]);
     }
     if (_liste.isEmpty) {
@@ -71,11 +71,11 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
               color: blvMor.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.chat_bubble_outline, size: 36, color: blvMor),
+            child: Icon(Icons.chat_bubble_outline, size: 36, color: blvMor),
           ),
         ),
         const SizedBox(height: 16),
-        const Center(
+        Center(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 44),
             child: Text("Henuz sohbetin yok.\nKaydir sekmesinde birini begenerek baslayabilirsin.",
@@ -88,7 +88,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 6),
       itemCount: _liste.length,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: 84, color: blvCizgi),
+      separatorBuilder: (_, __) => Divider(height: 1, indent: 84, color: blvCizgi),
       itemBuilder: (b, i) => _satir(_liste[i]),
     );
   }
@@ -104,7 +104,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
         radius: 28,
         backgroundColor: blvCizgi,
         backgroundImage: foto != null ? CachedNetworkImageProvider(foto) : null,
-        child: foto == null ? const Icon(Icons.person, color: blvSolukGri) : null,
+        child: foto == null ? Icon(Icons.person, color: blvSolukGri) : null,
       ),
       title: Row(children: [
         Flexible(
