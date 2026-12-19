@@ -113,7 +113,7 @@ class _JetonDurum extends State<JetonEkrani> {
                             Text("${_d!["jeton"] ?? 0}",
                                 style: TextStyle(
                                     fontSize: 44, fontWeight: FontWeight.w800, color: blvMor)),
-                            const Text("jeton", style: TextStyle(color: blvGri)),
+                            Text("jeton", style: TextStyle(color: blvGri)),
                           ],
                         ),
                       ),
@@ -123,7 +123,7 @@ class _JetonDurum extends State<JetonEkrani> {
                       for (final p in (_d!["paketler"] as List? ?? const []))
                         _paketKarti(p as Map),
                       if (!_odemeVar)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(top: 4),
                           child: Text(
                             "Satin alma icin Google Play gerekli.",
@@ -135,7 +135,7 @@ class _JetonDurum extends State<JetonEkrani> {
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 4),
                       if ((_d!["hareketler"] as List? ?? const []).isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
                           child: Text("Henuz hareket yok.", style: TextStyle(color: blvGri)),
                         ),
