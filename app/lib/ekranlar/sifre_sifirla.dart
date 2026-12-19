@@ -70,7 +70,7 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
             _kodAsamasi
                 ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik. Kodu ve yeni sifreni yaz."
                 : "Hesabinin e-posta adresini yaz, sifreni yenilemen icin kod gonderelim.",
-            style: const TextStyle(color: blvGri, height: 1.4),
+            style: TextStyle(color: blvGri, height: 1.4),
           ),
           const SizedBox(height: 20),
           TextField(
@@ -78,7 +78,7 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
             enabled: !_kodAsamasi,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: "E-posta",
               prefixIcon: Icon(Icons.alternate_email, color: blvSolukGri),
             ),
@@ -97,7 +97,7 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
             TextField(
               controller: _sifre,
               obscureText: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: "Yeni sifre (en az 6 karakter)",
                 prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
               ),
