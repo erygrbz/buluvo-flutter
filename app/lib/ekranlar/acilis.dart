@@ -11,7 +11,7 @@ class AcilisEkrani extends StatelessWidget {
   Widget build(BuildContext baglam) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: blvGecis),
+        decoration: BoxDecoration(gradient: blvGecis),
         child: SafeArea(
           child: Center(
             child: Column(
