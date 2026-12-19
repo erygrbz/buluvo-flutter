@@ -122,6 +122,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
           sohbetId: d["sohbet"].toString(),
           baslik: ad,
           foto: foto,
+          kisiId: widget.uyeId,
           mavi: mavi,
         ),
       ));
