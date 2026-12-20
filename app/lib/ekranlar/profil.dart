@@ -284,7 +284,15 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Profil")),
+      appBar: AppBar(
+        title: const Text("Profil"),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: JetonRozeti()),
+          ),
+        ],
+      ),
       body: RefreshIndicator(onRefresh: _getir, child: _govde()),
     );
   }
