@@ -242,6 +242,14 @@ class Api {
           String sohbetId, String tam, String onizleme) =>
       post("/v1/sohbet/$sohbetId/foto", {"veri": tam, "onizleme": onizleme});
 
+  /// Mesaji yalnizca kendi listemden kaldirir (karsi taraf gormeye devam eder).
+  static Future<Map<String, dynamic>> mesajSil(String mesajId) =>
+      post("/v1/mesaj/$mesajId/sil");
+
+  /// Sohbeti yalnizca kendi listemden kaldirir.
+  static Future<Map<String, dynamic>> sohbetSil(String sohbetId) =>
+      post("/v1/sohbet/$sohbetId/sil");
+
   /// Bulanik fotografi jetonla acar.
   static Future<Map<String, dynamic>> mesajFotoAc(String mesajId) =>
       post("/v1/mesaj/$mesajId/ac");
