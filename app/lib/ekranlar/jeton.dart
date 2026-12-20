@@ -80,6 +80,8 @@ class _JetonDurum extends State<JetonEkrani> {
     try {
       final d = await Api.jeton();
       if (mounted) setState(() { _d = d; _yukleniyor = false; _hata = null; });
+      final b = (d["jeton"] as num?)?.toInt();
+      if (b != null) JetonDurum.bakiye.value = b;
       await _playUrunleriCek();
     } on ApiHata catch (e) {
       if (mounted) setState(() { _hata = e.mesaj; _yukleniyor = false; });
@@ -203,4 +205,102 @@ class _JetonDurum extends State<JetonEkrani> {
         return s ?? "Hareket";
     }
   }
+}
+
+/// Uygulama genelinde jeton bakiyesi. Ekranlar bunu dinler, tek yerden tazelenir.
+class JetonDurum {
+  static final ValueNotifier<int> bakiye = ValueNotifier<int>(0);
+
+  static Future<void> tazele() async {
+    try {
+      final d = await Api.jeton();
+      final b = (d["jeton"] as num?)?.toInt();
+      if (b != null) bakiye.value = b;
+    } catch (_) {
+      // Bakiye okunamazsa son bilinen deger kalir.
+    }
+  }
+}
+
+/// Ekranlarin ustunde duran jeton rozeti. Dokununca magazaya gider.
+class JetonRozeti extends StatefulWidget {
+  /// Fotograf gibi koyu bir zeminin uzerindeyse beyaz yazilir.
+  final bool koyuZemin;
+  const JetonRozeti({super.key, this.koyuZemin = false});
+
+  @override
+  State<JetonRozeti> createState() => _JetonRozetiDurum();
+}
+
+class _JetonRozetiDurum extends State<JetonRozeti> {
+  @override
+  void initState() {
+    super.initState();
+    JetonDurum.tazele();
+  }
+
+  Future<void> _ac() async {
+    await Navigator.of(context, rootNavigator: true)
+        .push(MaterialPageRoute(builder: (_) => const JetonEkrani()));
+    await JetonDurum.tazele();
+  }
+
+  @override
+  Widget build(BuildContext baglam) {
+    final yazi = widget.koyuZemin ? Colors.white : blvLacivert;
+    return ValueListenableBuilder<int>(
+      valueListenable: JetonDurum.bakiye,
+      builder: (b, deger, _) => Material(
+        color: widget.koyuZemin ? Colors.black.withValues(alpha: 0.45) : blvYuzey,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: _ac,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 7, 13, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.toll, size: 17, color: blvPembe),
+                const SizedBox(width: 6),
+                Text("$deger",
+                    style: TextStyle(
+                        color: yazi, fontWeight: FontWeight.w800, fontSize: 14)),
+                const SizedBox(width: 4),
+                Icon(Icons.add_circle_outline, size: 15, color: blvPembe),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Jeton yetmediginde: ne icin gerektigini anlatan ve dogrudan magazaya
+/// goturen pencere. 402 alan her yerde bunu cagiriyoruz.
+Future<void> blvJetonGerekli(BuildContext baglam, String mesaj) async {
+  final al = await showDialog<bool>(
+    context: baglam,
+    builder: (b) => AlertDialog(
+      backgroundColor: blvYuzey,
+      surfaceTintColor: Colors.transparent,
+      title: const Text("Jetonun bitti"),
+      content: Text(mesaj),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Sonra")),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(b, true),
+          icon: const Icon(Icons.toll, size: 18),
+          label: const Text("Jeton al"),
+          style: FilledButton.styleFrom(
+              backgroundColor: blvPembe, minimumSize: const Size(120, 44)),
+        ),
+      ],
+    ),
+  );
+  if (al != true || !baglam.mounted) return;
+  await Navigator.of(baglam, rootNavigator: true)
+      .push(MaterialPageRoute(builder: (_) => const JetonEkrani()));
+  await JetonDurum.tazele();
 }
