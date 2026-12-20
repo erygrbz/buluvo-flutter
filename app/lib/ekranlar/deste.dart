@@ -7,6 +7,7 @@ import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
 import "../yerler.dart";
+import "jeton.dart";
 import "profil_detay.dart";
 import "sohbet.dart";
 
@@ -146,7 +147,12 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       _sayaciKur();
       blvBildir(context, "Boost basladi, profilin one cikiyor.");
     } on ApiHata catch (e) {
-      if (mounted) blvBildir(context, e.mesaj, hata: true);
+      if (!mounted) return;
+      if (e.jetonYetersiz) {
+        await blvJetonGerekli(context, e.mesaj);
+      } else {
+        blvBildir(context, e.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Boost baslatilamadi.", hata: true);
     } finally {
@@ -176,8 +182,14 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         if (_gecilen.length > 5) _gecilen.removeAt(0);
       });
       if (_kartlar.length <= 2) _getir();
+      unawaited(JetonDurum.tazele());
     } on ApiHata catch (h) {
-      if (mounted) blvBildir(context, h.mesaj, hata: true);
+      if (!mounted) return;
+      if (h.jetonYetersiz) {
+        await blvJetonGerekli(context, h.mesaj);
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Islem tamamlanamadi.", hata: true);
     } finally {
@@ -185,27 +197,128 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     }
   }
 
-  /// Kart uzerinden dogrudan sohbet acar (eslesme sarti yok).
+  /// Kart uzerinden hizli mesaj: ekrandan ayrilmadan kucuk bir pencerede yazilir.
   Future<void> _mesajYaz() async {
     if (_islemde || _kartlar.isEmpty) return;
-    final kart = _kartlar.first;
+    final kart = Map<String, dynamic>.from(_kartlar.first);
+    final ad = (kart["ad"] ?? "Bu kisi").toString();
+    final yazi = TextEditingController();
+    bool gidiyor = false;
+
+    final sonuc = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: blvYuzey,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (b) => StatefulBuilder(
+        builder: (b2, yenile) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(b2).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: blvCizgi, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: blvCizgi,
+                    backgroundImage: Api.fotoUrl(kart["foto"]) != null
+                        ? NetworkImage(Api.fotoUrl(kart["foto"])!)
+                        : null,
+                    child: Api.fotoUrl(kart["foto"]) == null
+                        ? Icon(Icons.person, size: 20, color: blvSolukGri)
+                        : null,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text("$ad kisisine mesaj",
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: yazi,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: "Merhaba! Nasil gidiyor?",
+                  counterText: "",
+                ),
+              ),
+              const SizedBox(height: 14),
+              BlvGecisButon(
+                metin: gidiyor ? "Gonderiliyor..." : "Gonder",
+                basinca: gidiyor
+                    ? null
+                    : () {
+                        final m = yazi.text.trim();
+                        if (m.isEmpty) return;
+                        yenile(() => gidiyor = true);
+                        Navigator.pop(b2, m);
+                      },
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(b2, "__sohbet__"),
+                  child: const Text("Sohbeti ac"),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    yazi.dispose();
+    if (sonuc == null || !mounted) return;
+
     setState(() => _islemde = true);
     try {
       final d = await Api.sohbetBaslat(kart["id"].toString());
-      if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-        builder: (_) => SohbetEkrani(
-          sohbetId: d["sohbet"].toString(),
-          baslik: (kart["ad"] ?? "Sohbet").toString(),
-          foto: Api.fotoUrl(kart["foto"]),
-          kisiId: kart["id"]?.toString(),
-          mavi: kart["dogrulanmis"] == true || kart["model"] == true,
-        ),
-      ));
+      final sohbetId = d["sohbet"].toString();
+      if (sonuc == "__sohbet__") {
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+          builder: (_) => SohbetEkrani(
+            sohbetId: sohbetId,
+            baslik: ad,
+            foto: Api.fotoUrl(kart["foto"]),
+            kisiId: kart["id"]?.toString(),
+            mavi: kart["dogrulanmis"] == true || kart["model"] == true,
+          ),
+        ));
+      } else {
+        await Api.mesajGonder(sohbetId, sonuc);
+        await JetonDurum.tazele();
+        if (mounted) blvBildir(context, "Mesajin $ad kisisine gonderildi.");
+      }
     } on ApiHata catch (h) {
-      if (mounted) blvBildir(context, h.mesaj, hata: true);
+      if (!mounted) return;
+      if (h.jetonYetersiz) {
+        await blvJetonGerekli(
+            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
     } catch (_) {
-      if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
+      if (mounted) blvBildir(context, "Mesaj gonderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -498,14 +611,23 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Column(
         children: [
-          const Text(
-            "BULUVO",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 3,
-            ),
+          Row(
+            children: [
+              const SizedBox(width: 4),
+              const Expanded(
+                child: Text(
+                  "BULUVO",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 3,
+                  ),
+                ),
+              ),
+              const JetonRozeti(koyuZemin: true),
+            ],
           ),
           const SizedBox(height: 10),
           Row(
