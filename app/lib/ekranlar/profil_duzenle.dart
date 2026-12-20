@@ -16,6 +16,9 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   late final Map<String, TextEditingController> _k;
   String? _niyet;
   String? _arayis;
+  String? _egitim;
+  int? _boy;
+  final Set<String> _diller = {};
   String? _il;
   String? _ilce;
   bool _gizli = false;
@@ -29,6 +32,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   int _tamamlanma = 0;
   int _esik = 80;
   bool _rozet = false;
+  List<String> _eksikler = const [];
   bool _ekstraYukleniyor = true;
 
   static const _niyetler = {
@@ -40,17 +44,56 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   };
   static const _arayislar = {"kadin": "Kadin", "erkek": "Erkek", "herkes": "Herkes"};
 
+  static const _egitimler = {
+    "lise": "Lise",
+    "universite": "Universite",
+    "yuksek_lisans": "Yuksek lisans",
+    "doktora": "Doktora",
+  };
+
+  static const _dilSecenekleri = [
+    "Turkce", "Ingilizce", "Almanca", "Fransizca", "Arapca",
+    "Rusca", "Ispanyolca", "Italyanca", "Kurtce", "Azerice",
+  ];
+
+  /// Mavi tik icin eksik alanlarin okunabilir adlari.
+  static const _eksikAdlari = {
+    "first_name": "Ad",
+    "birth_year": "Dogum yili",
+    "gender": "Cinsiyet",
+    "seeking": "Kimi ariyorsun",
+    "city": "Sehir",
+    "district": "Ilce",
+    "bio": "Hakkimda",
+    "occupation": "Meslek",
+    "education": "Egitim",
+    "height_cm": "Boy",
+    "marital_status": "Medeni durum",
+    "intent": "Niyet",
+    "ilgi": "En az 3 ilgi alani",
+    "sorular": "Uc kisa soru",
+    "fotograf": "En az 2 fotograf",
+  };
+
   @override
   void initState() {
     super.initState();
     final p = widget.profil;
     _k = {
-      for (final a in ["bio", "occupation", "education", "languages", "height_cm"])
+      for (final a in ["bio", "occupation"])
         a: TextEditingController(text: p[a]?.toString() ?? ""),
     };
     _niyet = _niyetler.containsKey(p["intent"]) ? p["intent"].toString() : null;
     _arayis = _arayislar.containsKey(p["seeking"]) ? p["seeking"].toString() : null;
     _gizli = p["incognito"] == 1 || p["incognito"] == true;
+    final e = p["education"]?.toString().trim() ?? "";
+    _egitim = _egitimler.containsKey(e) ? e : null;
+    final b = int.tryParse(p["height_cm"]?.toString() ?? "");
+    _boy = (b != null && b >= 150 && b <= 200) ? b : null;
+    for (final d in (p["languages"]?.toString() ?? "").split(",")) {
+      final t = d.trim();
+      if (t.isNotEmpty && _dilSecenekleri.contains(t)) _diller.add(t);
+    }
     _il = (p["city"]?.toString().trim().isEmpty ?? true) ? null : p["city"].toString().trim();
     _ilce = (p["district"]?.toString().trim().isEmpty ?? true) ? null : p["district"].toString().trim();
     _ekstraGetir();
@@ -77,6 +120,9 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
         _tamamlanma = (d["tamamlanma"] as num?)?.toInt() ?? 0;
         _esik = (d["esik"] as num?)?.toInt() ?? 80;
         _rozet = d["rozet"] == true;
+        _eksikler = ((d["eksikler"] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList();
         _ekstraYukleniyor = false;
       });
     } catch (_) {
@@ -101,14 +147,13 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
       final govde = <String, dynamic>{
         "bio": _k["bio"]!.text.trim(),
         "occupation": _k["occupation"]!.text.trim(),
-        "education": _k["education"]!.text.trim(),
+        "education": _egitim ?? "",
         "city": _il ?? "",
         "district": _ilce ?? "",
-        "languages": _k["languages"]!.text.trim(),
+        "languages": _diller.join(", "),
         "incognito": _gizli,
       };
-      final boy = int.tryParse(_k["height_cm"]!.text.trim());
-      if (boy != null) govde["height_cm"] = boy;
+      if (_boy != null) govde["height_cm"] = _boy;
       if (_niyet != null) govde["intent"] = _niyet;
       if (_arayis != null) govde["seeking"] = _arayis;
 
@@ -123,6 +168,9 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
       setState(() {
         _tamamlanma = (e["tamamlanma"] as num?)?.toInt() ?? _tamamlanma;
         _rozet = e["rozet"] == true;
+        _eksikler = ((e["eksikler"] as List?) ?? const [])
+            .map((x) => x.toString())
+            .toList();
       });
       Navigator.of(context).pop(true);
       blvBildir(context, "Profil guncellendi.");
@@ -147,7 +195,12 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
           const SizedBox(height: 16),
           _alan("bio", "Hakkimda", satir: 4),
           _alan("occupation", "Meslek"),
-          _alan("education", "Egitim"),
+          _secim<String>(
+            etiket: "Egitim",
+            deger: _egitim,
+            secenekler: _egitimler,
+            degisti: (v) => setState(() => _egitim = v),
+          ),
           IlIlceSecici(
             il: _il,
             ilce: _ilce,
@@ -157,23 +210,27 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
             }),
           ),
           const SizedBox(height: 14),
-          _alan("languages", "Diller"),
-          _alan("height_cm", "Boy (cm)", sayi: true),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _niyet,
-            decoration: const InputDecoration(labelText: "Niyet"),
-            dropdownColor: blvYuzey,
-            items: [for (final e in _niyetler.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _niyet = v),
-          ),
+          _dilSecimi(),
           const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            initialValue: _arayis,
-            decoration: const InputDecoration(labelText: "Kimi ariyorsun"),
-            dropdownColor: blvYuzey,
-            items: [for (final e in _arayislar.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _arayis = v),
+          _secim<int>(
+            etiket: "Boy (cm)",
+            deger: _boy,
+            secenekler: {
+              for (var b = 150; b <= 200; b++) b: "$b cm",
+            },
+            degisti: (v) => setState(() => _boy = v),
+          ),
+          _secim<String>(
+            etiket: "Niyet",
+            deger: _niyet,
+            secenekler: _niyetler,
+            degisti: (v) => setState(() => _niyet = v),
+          ),
+          _secim<String>(
+            etiket: "Kimi ariyorsun",
+            deger: _arayis,
+            secenekler: _arayislar,
+            degisti: (v) => setState(() => _arayis = v),
           ),
           const SizedBox(height: 18),
           _ilgiBolumu(),
@@ -263,6 +320,36 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
                 : "Profilini %$_esik doldurdugunda adinin yaninda mavi tik gorunur.",
             style: TextStyle(fontSize: 12.5, color: blvGri, height: 1.35),
           ),
+          if (!_rozet && _eksikler.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text("Mavi tik icin eksik kalanlar",
+                style: TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w800, color: blvLacivert)),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: _eksikler.map((e) {
+                final ad = _eksikAdlari[e] ?? e;
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: blvZemin,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: blvCizgi),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.radio_button_unchecked, size: 12, color: blvSolukGri),
+                      const SizedBox(width: 5),
+                      Text(ad, style: TextStyle(fontSize: 12, color: blvGri)),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       ),
     );
@@ -344,6 +431,74 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  /// Tek secimli acilir liste. Her alan ayni gorunume sahip olsun diye ortak.
+  Widget _secim<T>({
+    required String etiket,
+    required T? deger,
+    required Map<T, String> secenekler,
+    required void Function(T?) degisti,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: DropdownButtonFormField<T>(
+          initialValue: deger,
+          isExpanded: true,
+          dropdownColor: blvYuzey,
+          iconEnabledColor: blvGri,
+          menuMaxHeight: 320,
+          style: TextStyle(color: blvLacivert, fontSize: 15),
+          decoration: InputDecoration(labelText: etiket),
+          items: [
+            for (final e in secenekler.entries)
+              DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: degisti,
+        ),
+      );
+
+  /// Diller: birden fazla secilebilir.
+  Widget _dilSecimi() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _baslik("Diller", alt: "Konustugun dilleri sec."),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _dilSecenekleri.map((d) {
+            final secili = _diller.contains(d);
+            return GestureDetector(
+              onTap: () => setState(() {
+                if (secili) {
+                  _diller.remove(d);
+                } else {
+                  _diller.add(d);
+                }
+              }),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 130),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: secili ? blvPembe : blvYuzey,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: secili ? blvPembe : blvCizgi),
+                ),
+                child: Text(
+                  d,
+                  style: TextStyle(
+                    color: secili ? Colors.white : blvGri,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ],
     );
   }
