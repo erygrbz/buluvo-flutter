@@ -4,11 +4,13 @@ import "dart:ui" as ui;
 
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:image_picker/image_picker.dart";
 
 import "../api.dart";
 import "../tema.dart";
 import "profil_detay.dart";
+import "jeton.dart";
 
 /// Bulanik fotografi acmanin jeton bedeli (sunucu da ayni degeri uygular).
 const int kFotoAcBedel = 10;
@@ -163,7 +165,8 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     } on ApiHata catch (h) {
       if (!mounted) return;
       if (h.jetonYetersiz) {
-        blvBildir(context, "Jeton bakiyen yetersiz.", hata: true);
+        await blvJetonGerekli(
+            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
         blvBildir(context, h.mesaj, hata: true);
       }
@@ -204,12 +207,12 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     return base64Encode(veri!.buffer.asUint8List());
   }
 
-  Future<void> _fotoGonder() async {
+  Future<void> _fotoGonder({bool kamera = false}) async {
     if (_fotoGidiyor) return;
     try {
       final secici = ImagePicker();
       final dosya = await secici.pickImage(
-        source: ImageSource.gallery,
+        source: kamera ? ImageSource.camera : ImageSource.gallery,
         maxWidth: 1280,
         imageQuality: 82,
       );
@@ -261,12 +264,234 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       if (!mounted) return;
       await CachedNetworkImage.evictFromCache(Api.mesajFotoUrl(id, kilitli: true));
       await _getir();
+      await JetonDurum.tazele();
       if (mounted) blvBildir(context, "Fotograf acildi.");
     } on ApiHata catch (h) {
       if (!mounted) return;
-      blvBildir(context, h.jetonYetersiz ? "Jeton bakiyen yetersiz." : h.mesaj, hata: true);
+      if (h.jetonYetersiz) {
+        await blvJetonGerekli(
+            context, "Fotografi acmak icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Fotograf acilamadi.", hata: true);
+    }
+  }
+
+  // ---------- sohbet menusu ----------
+
+  Future<void> _menuSecildi(String secim) async {
+    switch (secim) {
+      case "profil":
+        _profilAc();
+        break;
+      case "engelle":
+        await _engelle();
+        break;
+      case "sikayet":
+        await _sikayet();
+        break;
+      case "sohbetSil":
+        await _sohbetSil();
+        break;
+    }
+  }
+
+  String? get _hedefId => widget.kisiId ?? _kisiId;
+
+  Future<bool> _onay(String baslik, String metin, String dugme) async {
+    final c = await showDialog<bool>(
+      context: context,
+      builder: (b) => AlertDialog(
+        backgroundColor: blvYuzey,
+        surfaceTintColor: Colors.transparent,
+        title: Text(baslik),
+        content: Text(metin),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFD1365A), minimumSize: const Size(110, 44)),
+            onPressed: () => Navigator.pop(b, true),
+            child: Text(dugme),
+          ),
+        ],
+      ),
+    );
+    return c == true;
+  }
+
+  Future<void> _engelle() async {
+    final id = _hedefId;
+    if (id == null) {
+      blvBildir(context, "Kisi bilgisi bulunamadi.", hata: true);
+      return;
+    }
+    if (!await _onay("Kisiyi engelle",
+        "${widget.baslik} artik seni goremeyecek ve sana yazamayacak.", "Engelle")) {
+      return;
+    }
+    try {
+      await Api.engelle(id);
+      if (!mounted) return;
+      blvBildir(context, "Kisi engellendi.");
+      Navigator.of(context).pop();
+    } on ApiHata catch (h) {
+      if (mounted) blvBildir(context, h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Engellenemedi.", hata: true);
+    }
+  }
+
+  Future<void> _sikayet() async {
+    final id = _hedefId;
+    if (id == null) {
+      blvBildir(context, "Kisi bilgisi bulunamadi.", hata: true);
+      return;
+    }
+    const sebepler = {
+      "uygunsuz": "Uygunsuz icerik",
+      "taciz": "Taciz veya hakaret",
+      "sahte": "Sahte hesap",
+      "dolandiricilik": "Dolandiricilik",
+      "diger": "Diger",
+    };
+    String secilen = "uygunsuz";
+    final aciklama = TextEditingController();
+    final gonder = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: blvYuzey,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (b) => StatefulBuilder(
+        builder: (b2, yenile) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(b2).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text("Sikayet et",
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text("Sikayetin moderasyon ekibine iletilir.",
+                  style: TextStyle(color: blvGri, fontSize: 12.5)),
+              const SizedBox(height: 14),
+              for (final e in sebepler.entries)
+                RadioListTile<String>(
+                  value: e.key,
+                  groupValue: secilen,
+                  onChanged: (v) => yenile(() => secilen = v ?? secilen),
+                  title: Text(e.value),
+                  activeColor: blvPembe,
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: aciklama,
+                maxLines: 3,
+                maxLength: 300,
+                decoration: const InputDecoration(
+                    hintText: "Eklemek istedigin bir sey var mi? (istege bagli)",
+                    counterText: ""),
+              ),
+              const SizedBox(height: 12),
+              BlvGecisButon(metin: "Gonder", basinca: () => Navigator.pop(b2, true)),
+            ],
+          ),
+        ),
+      ),
+    );
+    final metin = aciklama.text.trim();
+    aciklama.dispose();
+    if (gonder != true || !mounted) return;
+    try {
+      await Api.sikayet(id, secilen, metin);
+      if (mounted) blvBildir(context, "Sikayetin iletildi, tesekkurler.");
+    } on ApiHata catch (h) {
+      if (mounted) blvBildir(context, h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Sikayet gonderilemedi.", hata: true);
+    }
+  }
+
+  Future<void> _sohbetSil() async {
+    if (!await _onay("Sohbeti sil",
+        "Bu sohbet senin listenden kaldirilir. Karsi taraf gormeye devam eder.", "Sil")) {
+      return;
+    }
+    try {
+      await Api.sohbetSil(widget.sohbetId);
+      if (!mounted) return;
+      blvBildir(context, "Sohbet silindi.");
+      Navigator.of(context).pop(true);
+    } on ApiHata catch (h) {
+      if (mounted) blvBildir(context, h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Sohbet silinemedi.", hata: true);
+    }
+  }
+
+  /// Mesaja uzun basinca: sil.
+  Future<void> _mesajMenusu(Map<String, dynamic> m) async {
+    final id = m["id"]?.toString();
+    if (id == null) return;
+    final secim = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: blvYuzey,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (b) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 42,
+              height: 4,
+              decoration:
+                  BoxDecoration(color: blvCizgi, borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: blvGri),
+              title: const Text("Mesaji sil"),
+              subtitle: Text("Yalnizca senden silinir.",
+                  style: TextStyle(color: blvSolukGri, fontSize: 12)),
+              onTap: () => Navigator.pop(b, "sil"),
+            ),
+            if ((m["tur"] ?? "metin").toString() != "foto")
+              ListTile(
+                leading: Icon(Icons.copy_all_outlined, color: blvGri),
+                title: const Text("Kopyala"),
+                onTap: () => Navigator.pop(b, "kopya"),
+              ),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+    if (secim == null || !mounted) return;
+
+    if (secim == "kopya") {
+      await Clipboard.setData(ClipboardData(text: (m["metin"] ?? "").toString()));
+      if (mounted) blvBildir(context, "Mesaj kopyalandi.");
+      return;
+    }
+
+    try {
+      await Api.mesajSil(id);
+      if (!mounted) return;
+      setState(() => _mesajlar.removeWhere((x) => x["id"]?.toString() == id));
+      blvBildir(context, "Mesaj silindi.");
+    } on ApiHata catch (h) {
+      if (mounted) blvBildir(context, h.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Mesaj silinemedi.", hata: true);
     }
   }
 
@@ -316,6 +541,19 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             const Spacer(),
           ]),
         ),
+        actions: [
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert, color: blvGri),
+            color: blvYuzey,
+            onSelected: _menuSecildi,
+            itemBuilder: (b) => [
+              const PopupMenuItem(value: "profil", child: Text("Profili gor")),
+              const PopupMenuItem(value: "engelle", child: Text("Engelle")),
+              const PopupMenuItem(value: "sikayet", child: Text("Sikayet et")),
+              const PopupMenuItem(value: "sohbetSil", child: Text("Sohbeti sil")),
+            ],
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -350,7 +588,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Widget _balon(Map<String, dynamic> m) {
     final benim = m["benim"] == true;
     final foto = (m["tur"] ?? "metin").toString() == "foto";
-    return Padding(
+    return GestureDetector(
+      onLongPress: () => _mesajMenusu(m),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         crossAxisAlignment: benim ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -380,6 +620,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -510,14 +751,19 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
               tooltip: "Emoji",
             ),
             IconButton(
-              onPressed: _fotoGidiyor ? null : _fotoGonder,
+              onPressed: _fotoGidiyor ? null : () => _fotoGonder(),
               icon: _fotoGidiyor
                   ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2.2, color: blvGri))
-                  : Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
-              tooltip: "Fotograf gonder",
+                  : Icon(Icons.photo_outlined, color: blvGri, size: 24),
+              tooltip: "Galeriden fotograf",
+            ),
+            IconButton(
+              onPressed: _fotoGidiyor ? null : () => _fotoGonder(kamera: true),
+              icon: Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
+              tooltip: "Kamerayi ac",
             ),
             Expanded(
               child: TextField(
