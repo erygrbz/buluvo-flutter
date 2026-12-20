@@ -4,6 +4,8 @@ import "package:flutter/material.dart";
 
 import "../api.dart";
 import "../tema.dart";
+import "jeton.dart";
+import "profil_detay.dart";
 import "deste.dart";
 import "kesfet.dart";
 import "sohbetler.dart";
@@ -239,7 +241,15 @@ class BegenilerDurum extends State<BegenilerEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Seni begenenler")),
+      appBar: AppBar(
+        title: const Text("Seni begenenler"),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: JetonRozeti()),
+          ),
+        ],
+      ),
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : _hata != null
@@ -272,6 +282,75 @@ class BegenilerDurum extends State<BegenilerEkrani> {
     );
   }
 
+  /// Begenen kisiye dogrudan mesaj yazma penceresi.
+  Future<void> _mesaj(Map k) async {
+    final ad = (k["ad"] ?? "Bu kisi").toString();
+    final yazi = TextEditingController();
+    final metin = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: blvYuzey,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (b) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(b).viewInsets.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("$ad kisisine mesaj",
+                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: yazi,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                  hintText: "Seni begenmis, bir merhaba de!", counterText: ""),
+            ),
+            const SizedBox(height: 12),
+            BlvGecisButon(
+              metin: "Gonder",
+              basinca: () {
+                final m = yazi.text.trim();
+                if (m.isNotEmpty) Navigator.pop(b, m);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    yazi.dispose();
+    if (metin == null || !mounted) return;
+    try {
+      final d = await Api.sohbetBaslat(k["id"].toString());
+      await Api.mesajGonder(d["sohbet"].toString(), metin);
+      await JetonDurum.tazele();
+      if (mounted) blvBildir(context, "Mesajin gonderildi.");
+    } on ApiHata catch (h) {
+      if (!mounted) return;
+      if (h.jetonYetersiz) {
+        await blvJetonGerekli(context, h.mesaj);
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
+    } catch (_) {
+      if (mounted) blvBildir(context, "Mesaj gonderilemedi.", hata: true);
+    }
+  }
+
+  void _profil(Map k) {
+    final id = k["id"]?.toString();
+    if (id == null || id.isEmpty) return;
+    Navigator.of(context, rootNavigator: true)
+        .push(MaterialPageRoute(builder: (_) => ProfilDetayEkrani(uyeId: id)))
+        .then((_) => yenile());
+  }
+
   Widget _kart(Map k) {
     final foto = Api.fotoUrl(k["foto"]);
     return Container(
@@ -286,24 +365,27 @@ class BegenilerDurum extends State<BegenilerEkrani> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: foto == null
-                ? Container(
-                    color: blvYuzey,
-                    child: Icon(Icons.person, size: 48, color: blvSolukGri),
-                  )
-                : CachedNetworkImage(
-                    imageUrl: foto,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(color: blvYuzey),
-                    errorWidget: (_, __, ___) => Container(
+            child: GestureDetector(
+              onTap: () => _profil(k),
+              child: foto == null
+                  ? Container(
                       color: blvYuzey,
-                      child: Icon(Icons.broken_image_outlined,
-                          size: 40, color: blvSolukGri),
+                      child: Icon(Icons.person, size: 48, color: blvSolukGri),
+                    )
+                  : CachedNetworkImage(
+                      imageUrl: foto,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: blvYuzey),
+                      errorWidget: (_, __, ___) => Container(
+                        color: blvYuzey,
+                        child: Icon(Icons.broken_image_outlined,
+                            size: 40, color: blvSolukGri),
+                      ),
                     ),
-                  ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -318,10 +400,72 @@ class BegenilerDurum extends State<BegenilerEkrani> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: blvGri, fontSize: 12.5)),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _kartDugme(
+                        simge: Icons.chat_bubble_outline,
+                        etiket: "Mesaj",
+                        dolu: true,
+                        basinca: () => _mesaj(k),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    _kartDugme(
+                      simge: Icons.person_outline,
+                      etiket: null,
+                      dolu: false,
+                      basinca: () => _profil(k),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Kart altindaki kucuk eylem dugmesi.
+  Widget _kartDugme({
+    required IconData simge,
+    required String? etiket,
+    required bool dolu,
+    required VoidCallback basinca,
+  }) {
+    return Material(
+      color: dolu ? blvPembe : Colors.transparent,
+      borderRadius: BorderRadius.circular(11),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: basinca,
+        child: Container(
+          height: 34,
+          padding: EdgeInsets.symmetric(horizontal: etiket == null ? 9 : 10),
+          alignment: Alignment.center,
+          decoration: dolu
+              ? null
+              : BoxDecoration(
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: blvCizgi),
+                ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(simge, size: 15, color: dolu ? Colors.white : blvGri),
+              if (etiket != null) ...[
+                const SizedBox(width: 5),
+                Text(etiket,
+                    style: TextStyle(
+                        color: dolu ? Colors.white : blvGri,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700)),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
