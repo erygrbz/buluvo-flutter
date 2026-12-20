@@ -2,6 +2,7 @@ import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
+import "jeton.dart";
 import "sohbet.dart";
 
 class SohbetlerEkrani extends StatefulWidget {
@@ -44,7 +45,15 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Sohbet")),
+      appBar: AppBar(
+        title: const Text("Sohbet"),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: JetonRozeti()),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: yenile,
         child: _govde(),
