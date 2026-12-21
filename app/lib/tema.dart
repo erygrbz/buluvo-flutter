@@ -346,23 +346,24 @@ class BlvTema {
 
   /// Ekranlarin dinledigi secim. Degisince MaterialApp yeniden kurulur.
   static final ValueNotifier<BlvTemaKipi> kip =
-      ValueNotifier<BlvTemaKipi>(BlvTemaKipi.koyu);
+      ValueNotifier<BlvTemaKipi>(BlvTemaKipi.acik);
 
   static Future<void> baslat() async {
     try {
       final p = await SharedPreferences.getInstance();
       switch (p.getString(_anahtar)) {
-        case "acik":
-          kip.value = BlvTemaKipi.acik;
+        case "koyu":
+          kip.value = BlvTemaKipi.koyu;
           break;
         case "sistem":
           kip.value = BlvTemaKipi.sistem;
           break;
         default:
-          kip.value = BlvTemaKipi.koyu;
+          // Secim yapilmamissa uygulama acik modda acilir.
+          kip.value = BlvTemaKipi.acik;
       }
     } catch (_) {
-      kip.value = BlvTemaKipi.koyu;
+      kip.value = BlvTemaKipi.acik;
     }
   }
 
