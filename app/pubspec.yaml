@@ -1,7 +1,7 @@
 name: buluvo
 description: Buluvo - arkadaslik ve sohbet uygulamasi
 publish_to: "none"
-version: 3.9.2+1123
+version: 3.9.3+1124
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
