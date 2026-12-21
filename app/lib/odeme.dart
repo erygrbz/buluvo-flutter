@@ -52,6 +52,18 @@ class Odeme {
     await _play.buyConsumable(purchaseParam: param, autoConsume: false);
   }
 
+  /// VIP abonelik urun kimlikleri. Makbuz bunlara gore yonlendirilir.
+  static const vipKimlikler = {"vip_hafta", "vip_ay", "vip_3ay"};
+
+  /// Abonelik satin almasi. Jetondan farkli olarak tuketilmez.
+  static Future<void> satinAlAbonelik(ProductDetails urun) async {
+    final param = PurchaseParam(productDetails: urun);
+    await _play.buyNonConsumable(purchaseParam: param);
+  }
+
+  /// Play'deki yarim kalmis satin almalari yeniden okur.
+  static Future<void> geriYukle() => _play.restorePurchases();
+
   static Future<void> _akisGeldi(List<PurchaseDetails> liste) async {
     for (final s in liste) {
       switch (s.status) {
@@ -78,6 +90,12 @@ class Odeme {
   static Future<void> _dogrula(PurchaseDetails s) async {
     final makbuz = s.verificationData.serverVerificationData;
     if (makbuz.isEmpty) return;
+
+    if (vipKimlikler.contains(s.productID)) {
+      await _vipDogrula(s, makbuz);
+      return;
+    }
+
     try {
       final d = await Api.jetonSatinalma(
         urun: s.productID,
@@ -107,6 +125,25 @@ class Odeme {
       }
     } catch (_) {
       bildir?.call("Odeme alindi, jeton birazdan yuklenecek.", hata: true);
+    }
+  }
+
+  /// VIP aboneligi: makbuz sunucuda dogrulanir, uyelik orada acilir.
+  static Future<void> _vipDogrula(PurchaseDetails s, String makbuz) async {
+    try {
+      final d = await Api.vipSatinalma(playId: s.productID, token: makbuz);
+      if (s.pendingCompletePurchase) await _play.completePurchase(s);
+      if (d["tekrar"] != true) bildir?.call("VIP uyeligin basladi.");
+      tazele?.call();
+    } on ApiHata catch (e) {
+      if (e.kod == 503) {
+        bildir?.call("Odeme alindi, uyeligin birazdan acilacak.", hata: true);
+      } else {
+        bildir?.call(e.mesaj, hata: true);
+        if (s.pendingCompletePurchase) await _play.completePurchase(s);
+      }
+    } catch (_) {
+      bildir?.call("Odeme alindi, uyeligin birazdan acilacak.", hata: true);
     }
   }
 }
