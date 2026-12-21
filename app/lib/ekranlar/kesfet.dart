@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "../api.dart";
 import "../tema.dart";
 import "profil_detay.dart";
+import "jeton.dart";
 import "sohbet.dart";
 
 /// Kesfet: son eklenen onayli fotograflardan izgara.
@@ -64,24 +65,125 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     }
   }
 
+  /// Kesfet karti uzerinden hizli mesaj: ekrandan ayrilmadan yazilir.
   Future<void> _mesaj(Map<String, dynamic> k) async {
     final id = k["id"].toString();
     if (_islemdeki != null) return;
+    final ad = (k["ad"] ?? "Bu kisi").toString();
+    final foto = Api.fotoUrl(k["foto"]);
+    final yazi = TextEditingController();
+    bool gidiyor = false;
+
+    final sonuc = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: blvYuzey,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (b) => StatefulBuilder(
+        builder: (b2, yenile) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(b2).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: blvCizgi, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: blvCizgi,
+                    backgroundImage: foto != null ? NetworkImage(foto) : null,
+                    child: foto == null
+                        ? Icon(Icons.person, size: 20, color: blvSolukGri)
+                        : null,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text("$ad kisisine mesaj",
+                        style: const TextStyle(
+                            fontSize: 16.5, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: yazi,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  hintText: "Merhaba! Nasil gidiyor?",
+                  counterText: "",
+                ),
+              ),
+              const SizedBox(height: 14),
+              BlvGecisButon(
+                metin: gidiyor ? "Gonderiliyor..." : "Gonder",
+                basinca: gidiyor
+                    ? null
+                    : () {
+                        final m = yazi.text.trim();
+                        if (m.isEmpty) return;
+                        yenile(() => gidiyor = true);
+                        Navigator.pop(b2, m);
+                      },
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(b2, "__sohbet__"),
+                  child: const Text("Sohbeti ac"),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    yazi.dispose();
+    if (sonuc == null || !mounted) return;
+
     setState(() => _islemdeki = id);
     try {
       final d = await Api.sohbetBaslat(id);
-      if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-        builder: (_) => SohbetEkrani(
-          sohbetId: d["sohbet"].toString(),
-          baslik: (k["ad"] ?? "Sohbet").toString(),
-          foto: Api.fotoUrl(k["foto"]),
-          kisiId: k["id"]?.toString(),
-          mavi: k["model"] == true || k["dogrulanmis"] == true,
-        ),
-      ));
+      final sohbetId = d["sohbet"].toString();
+      if (sonuc == "__sohbet__") {
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+          builder: (_) => SohbetEkrani(
+            sohbetId: sohbetId,
+            baslik: ad,
+            foto: foto,
+            kisiId: id,
+            mavi: k["model"] == true || k["dogrulanmis"] == true,
+          ),
+        ));
+      } else {
+        await Api.mesajGonder(sohbetId, sonuc);
+        await JetonDurum.tazele();
+        if (mounted) blvBildir(context, "Mesajin $ad kisisine gonderildi.");
+      }
     } on ApiHata catch (e) {
-      if (mounted) blvBildir(context, e.mesaj, hata: true);
+      if (!mounted) return;
+      if (e.jetonYetersiz) {
+        await blvJetonGerekli(
+            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+      } else {
+        blvBildir(context, e.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
     } finally {
