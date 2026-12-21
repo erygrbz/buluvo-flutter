@@ -8,6 +8,7 @@ import "../api.dart";
 import "../tema.dart";
 import "../yerler.dart";
 import "jeton.dart";
+import "vip.dart";
 import "profil_detay.dart";
 import "sohbet.dart";
 
@@ -187,6 +188,39 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       if (!mounted) return;
       if (h.jetonYetersiz) {
         await blvJetonGerekli(context, h.mesaj);
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
+    } catch (_) {
+      if (mounted) blvBildir(context, "Islem tamamlanamadi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _islemde = false);
+    }
+  }
+
+  /// Super Like: VIP paketleriyle kazanilan hak harcanir.
+  Future<void> _superBegen() async {
+    if (_islemde || _kartlar.isEmpty) return;
+    final kart = _kartlar.first;
+    setState(() => _islemde = true);
+    try {
+      final d = await Api.superBegen(kart["id"].toString());
+      if (!mounted) return;
+      VipDurumu.superLike.value = (d["superLike"] as num?)?.toInt() ?? 0;
+      if (d["sohbet"] != null) {
+        _eslesmeGoster(kart, d["sohbet"].toString());
+      } else {
+        blvBildir(context, "Super Like gonderildi.");
+      }
+      setState(() {
+        _gecilen.add(_kartlar.removeAt(0));
+        if (_gecilen.length > 5) _gecilen.removeAt(0);
+      });
+      if (_kartlar.length <= 2) _getir();
+    } on ApiHata catch (h) {
+      if (!mounted) return;
+      if (h.kod == 402) {
+        await blvVipGerekli(context, h.mesaj);
       } else {
         blvBildir(context, h.mesaj, hata: true);
       }
@@ -767,7 +801,41 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
           simgeRengi: const Color(0xFFE0393C),
           basinca: _islemde ? null : () => _karar(false),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 12),
+        ValueListenableBuilder<int>(
+          valueListenable: VipDurumu.superLike,
+          builder: (b, hak, _) => Stack(
+            clipBehavior: Clip.none,
+            children: [
+              BlvYuvarlakButon(
+                simge: Icons.star,
+                cap: 50,
+                zemin: const Color(0xFFF4C96B),
+                simgeRengi: const Color(0xFF3A0E24),
+                basinca: _islemde ? null : _superBegen,
+              ),
+              if (hak > 0)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: blvPembe,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text("$hak",
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
         BlvYuvarlakButon(
           simge: Icons.favorite,
           cap: 62,
