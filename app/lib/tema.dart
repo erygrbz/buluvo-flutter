@@ -179,6 +179,37 @@ ThemeData blvTema() {
   );
 }
 
+/// Veritabanindaki enum degerlerini okunur Turkce etikete cevirir.
+const _blvEtiketler = {
+  "evlilik": "Evlilik",
+  "ciddi_iliski": "Ciddi ilişki",
+  "arkadaslik": "Arkadaşlık",
+  "kisa_sureli": "Kısa süreli",
+  "emin_degil": "Emin değilim",
+  "bekar": "Bekâr",
+  "bosanmis": "Boşanmış",
+  "dul": "Dul",
+  "kadin": "Kadın",
+  "erkek": "Erkek",
+  "diger": "Diğer",
+  "herkes": "Herkes",
+  "lise": "Lise",
+  "universite": "Üniversite",
+  "yuksek_lisans": "Yüksek lisans",
+  "doktora": "Doktora",
+  "genc": "Genç",
+  "olgun": "Olgun",
+};
+
+String blvEtiket(Object? deger) {
+  final d = deger?.toString().trim() ?? "";
+  if (d.isEmpty) return "";
+  final hazir = _blvEtiketler[d];
+  if (hazir != null) return hazir;
+  final s = d.replaceAll("_", " ");
+  return s[0].toUpperCase() + s.substring(1);
+}
+
 /// Marka isareti: gecisli kare icinde kalp + BULU/VO yazisi.
 class BlvLogo extends StatelessWidget {
   final double boyut;
@@ -208,7 +239,7 @@ class BlvLogo extends StatelessWidget {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: boyut * 0.62,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: blvLacivert,
                   letterSpacing: 0.5,
                 ),
               ),
