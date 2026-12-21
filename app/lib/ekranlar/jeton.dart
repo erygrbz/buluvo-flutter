@@ -213,7 +213,7 @@ class _JetonDurum extends State<JetonEkrani> {
     );
   }
 
-  Widget _paketKarti(Map p) {  Widget _paketKarti(Map p) {
+  Widget _paketKarti(Map p) {
     final playId = p["playId"]?.toString();
     final urun = playId == null ? null : _playUrunler[playId];
     final bonus = (p["bonus"] as num?) ?? 0;
