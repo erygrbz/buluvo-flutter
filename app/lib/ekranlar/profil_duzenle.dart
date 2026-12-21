@@ -75,10 +75,10 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     "education": "Egitim",
     "height_cm": "Boy",
     "marital_status": "Medeni durum",
-    "intent": "Niyet",
-    "ilgi": "En az 3 ilgi alani",
-    "sorular": "Uc kisa soru",
-    "fotograf": "En az 2 fotograf",
+    "intent": "İlişki türü",
+    "ilgi": "En az 3 ilgi alanı seç",
+    "sorular": "Üç kısa soruyu da yanıtla",
+    "fotograf": "En az 2 fotoğraf (Profil ekranından ekle)",
   };
 
   @override
@@ -326,9 +326,9 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
                 : "Profilini %$_esik doldurdugunda adinin yaninda mavi tik gorunur.",
             style: TextStyle(fontSize: 12.5, color: blvGri, height: 1.35),
           ),
-          if (!_rozet && _eksikler.isNotEmpty) ...[
+          if (_eksikler.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text("Mavi tik icin eksik kalanlar",
+            Text(_rozet ? "%100 için eksik kalanlar" : "Mavi tik için eksik kalanlar",
                 style: TextStyle(
                     fontSize: 12.5, fontWeight: FontWeight.w800, color: blvLacivert)),
             const SizedBox(height: 7),
