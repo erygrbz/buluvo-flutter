@@ -17,11 +17,11 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   String? _niyet;
   String? _arayis;
   String? _egitim;
+  String? _medeni;
   int? _boy;
   final Set<String> _diller = {};
   String? _il;
   String? _ilce;
-  bool _gizli = false;
   bool _calisiyor = false;
 
   // Ilgi alanlari ve kisa sorular (sunucudan gelir)
@@ -43,6 +43,12 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     "emin_degil": "Emin degilim",
   };
   static const _arayislar = {"kadin": "Kadin", "erkek": "Erkek", "herkes": "Herkes"};
+
+  static const _medeniDurumlar = {
+    "bekar": "Bekâr",
+    "bosanmis": "Boşanmış",
+    "dul": "Dul",
+  };
 
   static const _egitimler = {
     "lise": "Lise",
@@ -85,9 +91,10 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     };
     _niyet = _niyetler.containsKey(p["intent"]) ? p["intent"].toString() : null;
     _arayis = _arayislar.containsKey(p["seeking"]) ? p["seeking"].toString() : null;
-    _gizli = p["incognito"] == 1 || p["incognito"] == true;
     final e = p["education"]?.toString().trim() ?? "";
     _egitim = _egitimler.containsKey(e) ? e : null;
+    final md = p["marital_status"]?.toString().trim() ?? "";
+    _medeni = _medeniDurumlar.containsKey(md) ? md : null;
     final b = int.tryParse(p["height_cm"]?.toString() ?? "");
     _boy = (b != null && b >= 150 && b <= 200) ? b : null;
     for (final d in (p["languages"]?.toString() ?? "").split(",")) {
@@ -151,11 +158,11 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
         "city": _il ?? "",
         "district": _ilce ?? "",
         "languages": _diller.join(", "),
-        "incognito": _gizli,
       };
       if (_boy != null) govde["height_cm"] = _boy;
       if (_niyet != null) govde["intent"] = _niyet;
       if (_arayis != null) govde["seeking"] = _arayis;
+      if (_medeni != null) govde["marital_status"] = _medeni;
 
       await Api.profilGuncelle(govde);
       final e = await Api.profilEkstraYaz(
@@ -201,6 +208,12 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
             secenekler: _egitimler,
             degisti: (v) => setState(() => _egitim = v),
           ),
+          _secim<String>(
+            etiket: "Medeni durum",
+            deger: _medeni,
+            secenekler: _medeniDurumlar,
+            degisti: (v) => setState(() => _medeni = v),
+          ),
           IlIlceSecici(
             il: _il,
             ilce: _ilce,
@@ -237,14 +250,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
           const SizedBox(height: 18),
           _soruBolumu(),
           const SizedBox(height: 10),
-          SwitchListTile(
-            value: _gizli,
-            onChanged: (v) => setState(() => _gizli = v),
-            title: const Text("Gizli gezinme"),
-            subtitle: const Text("Profiline baktiginda karsi tarafa gorunmezsin."),
-            contentPadding: EdgeInsets.zero,
-          ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: _calisiyor ? null : _kaydet,
             child: _calisiyor
