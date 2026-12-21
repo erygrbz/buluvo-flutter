@@ -16,6 +16,7 @@ class KayitEkrani extends StatefulWidget {
 
 class _KayitEkraniDurum extends State<KayitEkrani> {
   int _adim = 0;
+  String? _uyari;
   bool _mesgul = false;
   bool _sifreGorunsun = false;
   int _geriSayim = 0;
@@ -66,6 +67,12 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
     });
   }
 
+  /// Eksik alan uyarisi: hem ekranda kalici kutuda hem de alt bildirimde.
+  void _uyar(String m) {
+    if (mounted) setState(() => _uyari = m);
+    blvBildir(context, m, hata: true);
+  }
+
   /// Adim 0: e-postayi al, bilgi adimina gec.
   void _epostaDevam() {
     final e = _eposta.text.trim();
@@ -78,24 +85,25 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
 
   /// Adim 1 bitti: bilgileri dogrula, kodu simdi gonder ve kod adimina gec.
   void _bilgileriOnayla() => _calistir(() async {
+        if (mounted) setState(() => _uyari = null);
         if (_ad.text.trim().length < 2) {
-          blvBildir(context, "Adini yaz.", hata: true);
+          _uyar("Adini yaz.");
           return;
         }
         if (_gun == null || _ay == null || _yil == null) {
-          blvBildir(context, "Dogum tarihini gun, ay ve yil olarak sec.", hata: true);
+          _uyar("Dogum tarihini gun, ay ve yil olarak sec.");
           return;
         }
         if (_sifre.text.length < 6) {
-          blvBildir(context, "En az 6 karakterli bir sifre belirle.", hata: true);
+          _uyar("En az 6 karakterli bir sifre belirle.");
           return;
         }
         if (_cinsiyet.isEmpty || _aranan.isEmpty) {
-          blvBildir(context, "Cinsiyet ve kimi aradigini sec.", hata: true);
+          _uyar("Cinsiyet ve kimi aradigini sec.");
           return;
         }
         if (_il == null) {
-          blvBildir(context, "Il sec (ya da konumunu bul).", hata: true);
+          _uyar("Il sec (ya da konumunu bul).");
           return;
         }
         await Api.kayitKodIste(_eposta.text.trim());
@@ -341,6 +349,27 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           },
         ),
         const SizedBox(height: 26),
+        if (_uyari != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFC02626).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFC02626)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Color(0xFFC02626), size: 19),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(_uyari!,
+                      style: const TextStyle(
+                          color: Color(0xFFC02626), fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ),
         BlvGecisButon(
           metin: "Devam et",
           mesgul: _mesgul,
