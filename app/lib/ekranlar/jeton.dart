@@ -4,6 +4,7 @@ import "package:in_app_purchase/in_app_purchase.dart";
 import "../api.dart";
 import "../odeme.dart";
 import "../tema.dart";
+import "vip.dart";
 
 /// Jeton bakiyesi, son hareketler ve Play Store uzerinden satin alma.
 class JetonEkrani extends StatefulWidget {
@@ -20,8 +21,6 @@ class _JetonDurum extends State<JetonEkrani> {
   Map<String, ProductDetails> _playUrunler = const {};
   bool _odemeVar = false;
   String? _islemdeki;
-  Map<String, dynamic>? _vip;
-  bool _vipAliniyor = false;
 
   @override
   void initState() {
@@ -84,13 +83,6 @@ class _JetonDurum extends State<JetonEkrani> {
       if (mounted) setState(() { _d = d; _yukleniyor = false; _hata = null; });
       final b = (d["jeton"] as num?)?.toInt();
       if (b != null) JetonDurum.bakiye.value = b;
-      try {
-        final v = await Api.vip();
-        if (mounted) setState(() => _vip = v);
-        VipDurum.aktif.value = v["aktif"] == true;
-      } catch (_) {
-        // VIP okunamazsa kart gizlenir, jeton ekrani calismaya devam eder.
-      }
       await _playUrunleriCek();
     } on ApiHata catch (e) {
       if (mounted) setState(() { _hata = e.mesaj; _yukleniyor = false; });
@@ -129,7 +121,7 @@ class _JetonDurum extends State<JetonEkrani> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      if (_vip != null) _vipKarti(),
+                      _vipSerit(),
                       const SizedBox(height: 4),
                       const Text("Paketler", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 8),
@@ -174,126 +166,54 @@ class _JetonDurum extends State<JetonEkrani> {
     );
   }
 
-  /// VIP uyelik karti: aktifse bitis tarihi, degilse jetonla alma.
-  Widget _vipKarti() {
-    final v = _vip!;
-    final aktif = v["aktif"] == true;
-    final bedel = (v["bedel"] as num?)?.toInt() ?? 600;
-    final gun = (v["gun"] as num?)?.toInt() ?? 30;
-    final bitis = v["bitis"]?.toString();
-    final kalanGun = (v["kalanGun"] as num?)?.toInt();
-
+  /// VIP serit: jeton ekranindan abonelik ekranina gecis.
+  Widget _vipSerit() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: blvPembe.withValues(alpha: aktif ? 0.55 : 0.3)),
-        color: blvPembe.withValues(alpha: 0.07),
+        gradient: const LinearGradient(colors: [Color(0xFF4A1230), Color(0xFF7A1F48)]),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.workspace_premium, color: blvPembe, size: 22),
-              const SizedBox(width: 8),
-              const Text("VIP uyelik",
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              const Spacer(),
-              if (aktif)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E8E52),
-                    borderRadius: BorderRadius.circular(20),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () async {
+            await Navigator.of(context, rootNavigator: true)
+                .push(MaterialPageRoute(builder: (_) => const VipEkrani()));
+            if (mounted) _yukle();
+          },
+          child: const Padding(
+            padding: EdgeInsets.fromLTRB(16, 15, 14, 15),
+            child: Row(
+              children: [
+                Icon(Icons.workspace_premium, color: Color(0xFFF4C96B), size: 26),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("Buluvo VIP",
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16)),
+                      SizedBox(height: 3),
+                      Text("Mesajlasma disinda sinirsiz begeni",
+                          style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
                   ),
-                  child: const Text("Aktif",
-                      style: TextStyle(
-                          color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            aktif
-                ? (kalanGun != null
-                    ? "Sinirsiz begeni hakkin var. $kalanGun gun kaldi."
-                    : "Sinirsiz begeni hakkin var.")
-                : "$gun gun boyunca sinirsiz begeni. Gunluk ucretsiz hakkin bitince jeton harcamazsin.",
-            style: TextStyle(color: blvGri, fontSize: 13, height: 1.35),
-          ),
-          if (aktif && bitis != null) ...[
-            const SizedBox(height: 4),
-            Text("Bitis: $bitis", style: TextStyle(color: blvGri, fontSize: 12)),
-          ],
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _vipAliniyor ? null : _vipAl,
-              icon: _vipAliniyor
-                  ? const SizedBox(
-                      height: 16,
-                      width: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.toll, size: 18),
-              label: Text(aktif ? "$bedel jeton ile uzat" : "$bedel jeton ile al"),
-              style: FilledButton.styleFrom(
-                backgroundColor: blvPembe,
-                minimumSize: const Size.fromHeight(46),
-              ),
+                Icon(Icons.chevron_right, color: Colors.white54),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-  Future<void> _vipAl() async {
-    final v = _vip!;
-    final bedel = (v["bedel"] as num?)?.toInt() ?? 600;
-    final gun = (v["gun"] as num?)?.toInt() ?? 30;
-    final onay = await showDialog<bool>(
-      context: context,
-      builder: (b) => AlertDialog(
-        backgroundColor: blvYuzey,
-        surfaceTintColor: Colors.transparent,
-        title: const Text("VIP uyelik"),
-        content: Text(
-            "$bedel jeton dusulecek ve $gun gun boyunca sinirsiz begeni hakkin olacak. Onayliyor musun?"),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
-          FilledButton(
-            onPressed: () => Navigator.pop(b, true),
-            style: FilledButton.styleFrom(backgroundColor: blvPembe),
-            child: const Text("Onayla"),
-          ),
-        ],
-      ),
-    );
-    if (onay != true || !mounted) return;
 
-    setState(() => _vipAliniyor = true);
-    try {
-      await Api.vipAl();
-      if (!mounted) return;
-      blvBildir(context, "VIP uyeligin basladi.");
-      await _yukle();
-    } on ApiHata catch (e) {
-      if (!mounted) return;
-      if (e.jetonYetersiz) {
-        await blvJetonGerekli(context, "VIP uyelik icin $bedel jeton gerekiyor.");
-      } else {
-        blvBildir(context, e.mesaj, hata: true);
-      }
-    } catch (_) {
-      if (mounted) blvBildir(context, "Baglanti kurulamadi.", hata: true);
-    } finally {
-      if (mounted) setState(() => _vipAliniyor = false);
-    }
-  }
-
-  Widget _paketKarti(Map p) {
+  Widget _paketKarti(Map p) {  Widget _paketKarti(Map p) {
     final playId = p["playId"]?.toString();
     final urun = playId == null ? null : _playUrunler[playId];
     final bonus = (p["bonus"] as num?) ?? 0;
@@ -354,20 +274,6 @@ class JetonDurum {
       if (b != null) bakiye.value = b;
     } catch (_) {
       // Bakiye okunamazsa son bilinen deger kalir.
-    }
-  }
-}
-
-/// Uygulama genelinde VIP durumu. Begeni sinirini gosterirken bakiliyor.
-class VipDurum {
-  static final ValueNotifier<bool> aktif = ValueNotifier<bool>(false);
-
-  static Future<void> tazele() async {
-    try {
-      final v = await Api.vip();
-      aktif.value = v["aktif"] == true;
-    } catch (_) {
-      // Okunamazsa son bilinen durum kalir.
     }
   }
 }
