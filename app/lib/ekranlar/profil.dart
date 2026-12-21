@@ -9,7 +9,6 @@ import "../tema.dart";
 import "../bildirim.dart";
 import "profil_duzenle.dart";
 import "jeton.dart";
-import "vip.dart";
 
 class ProfilEkrani extends StatefulWidget {
   final VoidCallback cikisYapildi;
@@ -26,7 +25,6 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   bool _yukleniyor = true;
   String? _hata;
   bool _fotoIsliyor = false;
-  bool _gizliIsliyor = false;
 
   @override
   void initState() {
@@ -384,8 +382,6 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         if (profil["intent"] != null)
           _bilgi("İlişki türü", blvEtiket(profil["intent"])),
         const SizedBox(height: 22),
-        _gizliGezinme(profil),
-        const SizedBox(height: 14),
         _temaSecimi(),
         const SizedBox(height: 22),
         FilledButton.icon(
@@ -414,82 +410,6 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
   }
 
   /// Koyu / Acik / Telefonla ayni secimi.
-  /// Gizli gezinme: VIP ozelligi. Acikken deste ve kesfette gorunmezsin.
-  Widget _gizliGezinme(Map<String, dynamic> profil) {
-    final acik = profil["incognito"] == 1 || profil["incognito"] == true;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: blvYuzey,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: blvCizgi),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.visibility_off, size: 20, color: blvPembe),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Text("Gizli gezinme",
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(width: 7),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF4C96B),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text("VIP",
-                          style: TextStyle(
-                              color: Color(0xFF3A0E24),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  "Profilin kaydır ve keşfette görünmez, yalnızca beğendiğin kişiler seni görür.",
-                  style: TextStyle(color: blvGri, fontSize: 12, height: 1.35),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: acik,
-            onChanged: _gizliIsliyor ? null : (v) => _gizliDegistir(v),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _gizliDegistir(bool v) async {
-    setState(() => _gizliIsliyor = true);
-    try {
-      await Api.profilGuncelle({"incognito": v});
-      await _getir();
-      if (mounted) {
-        blvBildir(context, v ? "Gizli gezinme açıldı." : "Gizli gezinme kapatıldı.");
-      }
-    } on ApiHata catch (e) {
-      if (!mounted) return;
-      if (e.kod == 402) {
-        await blvVipGerekli(context, e.mesaj);
-      } else {
-        blvBildir(context, e.mesaj, hata: true);
-      }
-    } catch (_) {
-      if (mounted) blvBildir(context, "Baglanti kurulamadi.", hata: true);
-    } finally {
-      if (mounted) setState(() => _gizliIsliyor = false);
-    }
-  }
-
   Widget _temaSecimi() {
     return ValueListenableBuilder<BlvTemaKipi>(
       valueListenable: BlvTema.kip,
