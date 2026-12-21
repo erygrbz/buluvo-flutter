@@ -26,6 +26,8 @@ class _VipEkraniDurum extends State<VipEkrani> {
   Map<String, ProductDetails> _urunler = const {};
   String _secili = "ay";
   bool _islemde = false;
+  bool? _gizli;
+  bool _gizliIsliyor = false;
 
   @override
   void initState() {
@@ -59,6 +61,15 @@ class _VipEkraniDurum extends State<VipEkrani> {
       });
       VipDurumu.aktif.value = d["aktif"] == true;
       VipDurumu.superLike.value = (d["superLike"] as num?)?.toInt() ?? 0;
+      try {
+        final b = await Api.ben();
+        final p = b["profil"];
+        if (p is Map && mounted) {
+          setState(() => _gizli = p["incognito"] == 1 || p["incognito"] == true);
+        }
+      } catch (_) {
+        // Okunamazsa anahtar kapali gorunur.
+      }
       await _urunleriCek();
     } on ApiHata catch (e) {
       if (mounted) {
@@ -199,6 +210,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
         ),
         const SizedBox(height: 24),
         if (aktif) _aktifSerit(),
+        if (aktif) _gizliSerit(),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -260,6 +272,59 @@ class _VipEkraniDurum extends State<VipEkrani> {
         ),
       ],
     );
+  }
+
+  /// VIP aktifken gizli gezinme anahtari.
+  Widget _gizliSerit() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.visibility_off, color: _altin, size: 20),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Gizli gezinme",
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
+                SizedBox(height: 2),
+                Text("Kaydır ve keşfette görünmezsin.",
+                    style: TextStyle(color: Colors.white54, fontSize: 12)),
+              ],
+            ),
+          ),
+          Switch(
+            value: _gizli == true,
+            onChanged: _gizliIsliyor ? null : _gizliDegistir,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _gizliDegistir(bool v) async {
+    setState(() => _gizliIsliyor = true);
+    try {
+      await Api.profilGuncelle({"incognito": v});
+      if (mounted) {
+        setState(() => _gizli = v);
+        blvBildir(context, v ? "Gizli gezinme açıldı." : "Gizli gezinme kapatıldı.");
+      }
+    } on ApiHata catch (e) {
+      if (mounted) blvBildir(context, e.mesaj, hata: true);
+    } catch (_) {
+      if (mounted) blvBildir(context, "Baglanti kurulamadi.", hata: true);
+    } finally {
+      if (mounted) setState(() => _gizliIsliyor = false);
+    }
   }
 
   Widget _aktifSerit() {
