@@ -195,6 +195,12 @@ class Api {
   static Future<Map<String, dynamic>> begenenler() => get("/v1/begenenler");
   static Future<Map<String, dynamic>> jeton() => get("/v1/jeton");
 
+  /// VIP uyelik durumu: aktif mi, bitis tarihi, jeton bedeli, kac gun.
+  static Future<Map<String, dynamic>> vip() => get("/v1/vip");
+
+  /// VIP uyeligi jetonla satin alir. Jeton yetmezse 402 doner.
+  static Future<Map<String, dynamic>> vipAl() => post("/v1/vip");
+
   /// Play Store satin almasini sunucuda dogrular ve jetonu hesaba yazar.
   static Future<Map<String, dynamic>> jetonSatinalma({
     required String urun,
