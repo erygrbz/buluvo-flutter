@@ -369,17 +369,28 @@ class BegenilerDurum extends State<BegenilerEkrani> {
               onTap: () => _profil(k),
               child: foto == null
                   ? Container(
-                      color: blvYuzey,
-                      child: Icon(Icons.person, size: 48, color: blvSolukGri),
+                      color: blvCizgi,
+                      alignment: Alignment.center,
+                      child: Icon(Icons.person, size: 48, color: blvGri),
                     )
                   : CachedNetworkImage(
                       imageUrl: foto,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: blvYuzey),
+                      placeholder: (_, __) => Container(
+                        color: blvCizgi,
+                        alignment: Alignment.center,
+                        child: SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: blvGri),
+                        ),
+                      ),
                       errorWidget: (_, __, ___) => Container(
-                        color: blvYuzey,
+                        color: blvCizgi,
+                        alignment: Alignment.center,
                         child: Icon(Icons.broken_image_outlined,
-                            size: 40, color: blvSolukGri),
+                            size: 40, color: blvGri),
                       ),
                     ),
             ),
