@@ -46,7 +46,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
     } on ApiHata catch (e) {
       if (mounted) setState(() => _hata = e.mesaj);
     } catch (_) {
-      if (mounted) setState(() => _hata = "Baglanti kurulamadi. Internetini kontrol et.");
+      if (mounted) setState(() => _hata = "Bağlantı kurulamadı. İnternetini kontrol et.");
     } finally {
       if (mounted) setState(() => _calisiyor = false);
     }
@@ -114,7 +114,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                   const Center(child: BlvLogo(boyut: 54)),
                   const SizedBox(height: 14),
                   Text(
-                    "Yeni insanlarla tanis, sohbete basla",
+                    "Yeni insanlarla tanış, sohbete başla",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: blvGri, fontSize: 15, fontWeight: FontWeight.w500),
                   ),
@@ -142,11 +142,11 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                                 builder: (_) => KayitEkrani(kayitTamamlandi: widget.girisYapildi),
                               ),
                             ),
-                    child: const Text("Buluvo'da yeniyim - hesap olustur"),
+                    child: const Text("Buluvo'da yeniyim - hesap oluştur"),
                   ),
                   const SizedBox(height: 22),
                   Text(
-                    "Buluvo yalnizca 18 yas ve uzeri icindir.",
+                    "Buluvo yalnızca 18 yaş ve üzeri içindir.",
                     textAlign: TextAlign.center,
                     style: TextStyle(color: blvSolukGri, fontSize: 12),
                   ),
@@ -175,7 +175,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                   style: TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF4285F4))),
               SizedBox(width: 10),
-              Text("Google ile giris yap",
+              Text("Google ile giriş yap",
                   style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1F1F1F))),
             ],
           ),
@@ -194,16 +194,16 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _kodModu && _kodAsamasi ? "Kodu gir" : "Giris yap",
+              _kodModu && _kodAsamasi ? "Kodu gir" : "Giriş yap",
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
             Text(
               _kodModu
                   ? (_kodAsamasi
-                      ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik."
-                      : "E-postana kod gonderelim, sifre gerekmez.")
-                  : "Kullanici adin (e-posta) ve sifrenle gir.",
+                      ? "${_eposta.text.trim()} adresine 6 haneli bir kod gönderdik."
+                      : "E-postana kod gönderelim, şifre gerekmez.")
+                  : "Kullanıcı adın (e-posta) ve şifrenle gir.",
               style: TextStyle(color: blvGri, fontSize: 13.5, height: 1.4),
             ),
             const SizedBox(height: 20),
@@ -214,7 +214,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
               autocorrect: false,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: "Kullanici adi (e-posta)",
+                labelText: "Kullanıcı adi (e-posta)",
                 prefixIcon: Icon(Icons.person_outline, color: blvSolukGri),
               ),
             ),
@@ -224,7 +224,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                 controller: _sifre,
                 obscureText: !_sifreGorunsun,
                 decoration: InputDecoration(
-                  labelText: "Sifre",
+                  labelText: "Şifre",
                   prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
                   suffixIcon: IconButton(
                     icon: Icon(_sifreGorunsun ? Icons.visibility_off : Icons.visibility,
@@ -270,10 +270,10 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
             const SizedBox(height: 18),
             BlvGecisButon(
               metin: !_kodModu
-                  ? "Giris yap"
+                  ? "Giriş yap"
                   : _kodAsamasi
-                      ? "Kodu dogrula"
-                      : "Kod gonder",
+                      ? "Kodu doğrula"
+                      : "Kod gönder",
               mesgul: _calisiyor,
               basinca: _calisiyor
                   ? null
@@ -292,19 +292,19 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                             builder: (_) => SifreSifirlaEkrani(eposta: _eposta.text.trim()),
                           ),
                         ),
-                child: const Text("Sifremi unuttum"),
+                child: const Text("Şifremi unuttum"),
               ),
             if (_kodModu && _kodAsamasi) ...[
               TextButton(
                 onPressed: _geriSayim > 0 || _calisiyor ? null : _kodGonder,
-                child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Yeni kod gonder"),
+                child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Yeni kod gönder"),
               ),
               TextButton(
                 onPressed: () => setState(() {
                   _kodAsamasi = false;
                   _hata = null;
                 }),
-                child: const Text("E-postayi degistir"),
+                child: const Text("E-postayi değiştir"),
               ),
             ] else
               TextButton(
@@ -313,7 +313,7 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
                   _kodAsamasi = false;
                   _hata = null;
                 }),
-                child: Text(_kodModu ? "Sifreyle gir" : "E-posta koduyla gir"),
+                child: Text(_kodModu ? "Şifreyle gir" : "E-posta koduyla gir"),
               ),
           ],
         ),
