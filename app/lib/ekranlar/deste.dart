@@ -163,6 +163,22 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
 
   // ---------- eylemler ----------
 
+  /// Begeni sonrasi kalan gunluk ucretsiz hakki bildirir; hak bittiyse
+  /// dogrudan jeton penceresini acar.
+  Future<void> _begeniHakki(Map<String, dynamic> d) async {
+    final kalan = (d["begeniKalan"] as num?)?.toInt();
+    if (kalan == null || !mounted) return;
+    if (kalan <= 0) {
+      await blvJetonGerekli(
+        context,
+        "Bugünkü ücretsiz beğenilerin bitti. Jetonla beğenmeye devam edebilirsin.",
+        baslik: "Ücretsiz beğenin bitti",
+      );
+    } else if (kalan <= 3) {
+      blvBildir(context, "Bugün $kalan ücretsiz beğenin kaldı.");
+    }
+  }
+
   Future<void> _karar(bool begen) async {
     if (_islemde || _kartlar.isEmpty) return;
     final kart = _kartlar.first;
@@ -173,6 +189,8 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         if (!mounted) return;
         if (d["eslesme"] == true && d["sohbet"] != null) {
           _eslesmeGoster(kart, d["sohbet"].toString());
+        } else {
+          await _begeniHakki(d);
         }
       } else {
         await Api.gec(kart["id"].toString());
