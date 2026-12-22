@@ -86,7 +86,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       setState(() { _yukleniyor = false; _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _yukleniyor = false; _hata = "Baglanti kurulamadi."; });
+      setState(() { _yukleniyor = false; _hata = "Bağlantı kurulamadı."; });
     }
   }
 
@@ -127,11 +127,11 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         backgroundColor: blvYuzey,
         title: const Text("Boost"),
         content: Text(_boostHak > 0
-            ? "Boost hakkindan 1 tanesi kullanilacak ve profilin bir sure one cikacak."
-            : "$_boostUcret jeton karsiliginda profilin bir sure one cikacak."),
+            ? "Boost hakkından 1 tanesi kullanılacak ve profilin bir süre öne çıkacak."
+            : "$_boostUcret jeton karşılığında profilin bir süre öne çıkacak."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
-          FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Baslat")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
+          FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Başlat")),
         ],
       ),
     );
@@ -146,7 +146,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         _boostHak = (d["hak"] as num?)?.toInt() ?? 0;
       });
       _sayaciKur();
-      blvBildir(context, "Boost basladi, profilin one cikiyor.");
+      blvBildir(context, "Boost başladı, profilin öne çıkıyor.");
     } on ApiHata catch (e) {
       if (!mounted) return;
       if (e.jetonYetersiz) {
@@ -155,7 +155,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         blvBildir(context, e.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Boost baslatilamadi.", hata: true);
+      if (mounted) blvBildir(context, "Boost başlatılamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _boostIsliyor = false);
     }
@@ -210,7 +210,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Islem tamamlanamadi.", hata: true);
+      if (mounted) blvBildir(context, "İşlem tamamlanamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -228,7 +228,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       if (d["sohbet"] != null) {
         _eslesmeGoster(kart, d["sohbet"].toString());
       } else {
-        blvBildir(context, "Super Like gonderildi.");
+        blvBildir(context, "Super Like gönderildi.");
       }
       setState(() {
         _gecilen.add(_kartlar.removeAt(0));
@@ -243,7 +243,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Islem tamamlanamadi.", hata: true);
+      if (mounted) blvBildir(context, "İşlem tamamlanamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -253,7 +253,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
   Future<void> _mesajYaz() async {
     if (_islemde || _kartlar.isEmpty) return;
     final kart = Map<String, dynamic>.from(_kartlar.first);
-    final ad = (kart["ad"] ?? "Bu kisi").toString();
+    final ad = (kart["ad"] ?? "Bu kişi").toString();
     final yazi = TextEditingController();
     bool gidiyor = false;
 
@@ -294,7 +294,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text("$ad kisisine mesaj",
+                    child: Text("$ad kişisine mesaj",
                         style: const TextStyle(
                             fontSize: 16.5, fontWeight: FontWeight.w800)),
                   ),
@@ -309,13 +309,13 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: "Merhaba! Nasil gidiyor?",
+                  hintText: "Merhaba! Nasıl gidiyor?",
                   counterText: "",
                 ),
               ),
               const SizedBox(height: 14),
               BlvGecisButon(
-                metin: gidiyor ? "Gonderiliyor..." : "Gonder",
+                metin: gidiyor ? "Gonderiliyor..." : "Gönder",
                 basinca: gidiyor
                     ? null
                     : () {
@@ -329,7 +329,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(b2, "__sohbet__"),
-                  child: const Text("Sohbeti ac"),
+                  child: const Text("Sohbeti aç"),
                 ),
               ),
             ],
@@ -359,18 +359,18 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       } else {
         await Api.mesajGonder(sohbetId, sonuc);
         await JetonDurum.tazele();
-        if (mounted) blvBildir(context, "Mesajin $ad kisisine gonderildi.");
+        if (mounted) blvBildir(context, "Mesajın $ad kişisine gönderildi.");
       }
     } on ApiHata catch (h) {
       if (!mounted) return;
       if (h.jetonYetersiz) {
         await blvJetonGerekli(
-            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+            context, "Mesaj göndermek için jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Mesaj gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Mesaj gönderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -405,11 +405,11 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                 child: const Icon(Icons.favorite, color: Colors.white, size: 34),
               ),
               const SizedBox(height: 16),
-              const Text("Eslestiniz!",
+              const Text("Eşleştiniz!",
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
-                "${kart["ad"] ?? "Bu kisi"} ile eslestiniz. Hemen yazmak ister misin?",
+                "${kart["ad"] ?? "Bu kisi"} ile eşleştiniz. Hemen yazmak ister misin?",
                 textAlign: TextAlign.center,
                 style: TextStyle(color: blvGri, height: 1.4),
               ),
@@ -515,10 +515,10 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                       style: TextStyle(
                           fontSize: 19, fontWeight: FontWeight.w800, color: blvLacivert)),
                   const SizedBox(height: 20),
-                  baslik("Kimi ariyorsun"),
+                  baslik("Kimi arıyorsun"),
                   Row(
                     children: [
-                      secenek("Kadin", cinsiyet == "kadin",
+                      secenek("Kadın", cinsiyet == "kadin",
                           () => yenile(() => cinsiyet = "kadin")),
                       const SizedBox(width: 8),
                       secenek("Erkek", cinsiyet == "erkek",
@@ -528,7 +528,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     ],
                   ),
                   const SizedBox(height: 22),
-                  baslik("Yas araligi"),
+                  baslik("Yaş aralığı"),
                   Text("$yasMin - $yasMax",
                       style: TextStyle(
                           color: blvLacivert, fontSize: 16, fontWeight: FontWeight.w700)),
@@ -564,7 +564,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  baslik("Sehir"),
+                  baslik("Şehir"),
                   // Il/ilce secimi + "Konumumu bul" dugmesi (kayit ekraniyla ayni).
                   IlIlceSecici(
                     il: sehir,
@@ -577,7 +577,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                       child: TextButton.icon(
                         onPressed: () => yenile(() => sehir = null),
                         icon: const Icon(Icons.close_rounded, size: 16),
-                        label: const Text("Sehir suzgecini kaldir"),
+                        label: const Text("Şehir süzgecini kaldır"),
                       ),
                     ),
                   const SizedBox(height: 20),
@@ -592,9 +592,9 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                     items: const [
                       DropdownMenuItem(value: null, child: Text("Hepsi")),
                       DropdownMenuItem(value: "evlilik", child: Text("Evlilik")),
-                      DropdownMenuItem(value: "ciddi_iliski", child: Text("Ciddi iliski")),
-                      DropdownMenuItem(value: "arkadaslik", child: Text("Arkadaslik")),
-                      DropdownMenuItem(value: "kisa_sureli", child: Text("Kisa sureli")),
+                      DropdownMenuItem(value: "ciddi_iliski", child: Text("Ciddi ilişki")),
+                      DropdownMenuItem(value: "arkadaslik", child: Text("Arkadaşlık")),
+                      DropdownMenuItem(value: "kisa_sureli", child: Text("Kısa süreli")),
                     ],
                     onChanged: (v) => yenile(() => niyet = v),
                   ),
@@ -777,9 +777,9 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       icerik = _bos(
           Icons.explore_off_outlined,
           _suzgecAcikMi
-              ? "Filtrene uyan kimse kalmadi. Filtreyi genisletmeyi dene."
-              : "Su an bolgende gosterilecek kimse yok",
-          "Yeniden yukle");
+              ? "Filtrene uyan kimse kalmadı. Filtreyi genişletmeyi dene."
+              : "Şu an bölgende gösterilecek kimse yok",
+          "Yeniden yükle");
     } else {
       icerik = _kartGoster(_kartlar.first);
     }
@@ -987,7 +987,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  if (kart["yeni"] == true) _etiket("Yeni uye", nokta: const Color(0xFF3DD68C)),
+                  if (kart["yeni"] == true) _etiket("Yeni üye", nokta: const Color(0xFF3DD68C)),
                   if (kart["uyum"] != null) _etiket("%${kart["uyum"]} uyum"),
                   if (kart["niyet"] != null) _etiket(_niyetAdi(kart["niyet"].toString())),
                   if (kart["meslek"] != null && "${kart["meslek"]}".isNotEmpty)
@@ -1003,7 +1003,7 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
                   children: [
                     Icon(Icons.sort, color: Colors.white70, size: 16),
                     SizedBox(width: 7),
-                    Text("Temel Bilgiler ve Yasam Tarzi",
+                    Text("Temel Bilgiler ve Yaşam Tarzı",
                         style: TextStyle(
                             color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w500)),
                   ],
@@ -1062,13 +1062,13 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
       case "evlilik":
         return "Evlilik";
       case "ciddi_iliski":
-        return "Ciddi iliski";
+        return "Ciddi ilişki";
       case "arkadaslik":
-        return "Arkadaslik";
+        return "Arkadaşlık";
       case "kisa_sureli":
-        return "Kisa sureli";
+        return "Kısa süreli";
       case "emin_degil":
-        return "Henuz emin degil";
+        return "Henüz emin değil";
       default:
         return n;
     }
