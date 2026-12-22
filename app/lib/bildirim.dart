@@ -9,7 +9,7 @@ import "api.dart";
 const AndroidNotificationChannel kKanal = AndroidNotificationChannel(
   "blv_bildirim_v2",
   "Buluvo bildirimleri",
-  description: "Mesaj, begeni ve eslesme bildirimleri",
+  description: "Mesaj, beğeni ve eşleşme bildirimleri",
   importance: Importance.max,
 );
 
