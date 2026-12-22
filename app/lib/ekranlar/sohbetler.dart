@@ -37,7 +37,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
       setState(() { _yukleniyor = false; _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _yukleniyor = false; _hata = "Baglanti kurulamadi."; });
+      setState(() { _yukleniyor = false; _hata = "Bağlantı kurulamadı."; });
     }
   }
 
@@ -118,7 +118,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
       title: Row(children: [
         Flexible(
           child: Text(
-            (kisi["ad"] ?? "Kisi").toString(),
+            (kisi["ad"] ?? "Kişi").toString(),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontWeight: kalin ? FontWeight.w800 : FontWeight.w600),
           ),
@@ -163,7 +163,7 @@ class SohbetlerEkraniDurum extends State<SohbetlerEkrani> {
 
   String _onizleme(Map<String, dynamic> s) {
     final son = s["sonMesaj"];
-    if (son == null || son.toString().isEmpty) return "Henuz mesaj yok";
+    if (son == null || son.toString().isEmpty) return "Henüz mesaj yok";
     return s["benimMi"] == true ? "Sen: $son" : son.toString();
   }
 }
