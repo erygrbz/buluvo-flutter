@@ -51,7 +51,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Baglanti kurulamadi. Tekrar deneyin.", hata: true);
+      if (mounted) blvBildir(context, "Bağlantı kurulamadı. Tekrar deneyin.", hata: true);
     } finally {
       if (mounted) setState(() => _mesgul = false);
     }
@@ -77,7 +77,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
   void _epostaDevam() {
     final e = _eposta.text.trim();
     if (!e.contains("@") || !e.contains(".")) {
-      blvBildir(context, "Gecerli bir e-posta yaz.", hata: true);
+      blvBildir(context, "Geçerli bir e-posta yaz.", hata: true);
       return;
     }
     setState(() => _adim = 1);
@@ -87,23 +87,23 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
   void _bilgileriOnayla() => _calistir(() async {
         if (mounted) setState(() => _uyari = null);
         if (_ad.text.trim().length < 2) {
-          _uyar("Adini yaz.");
+          _uyar("Adını yaz.");
           return;
         }
         if (_gun == null || _ay == null || _yil == null) {
-          _uyar("Dogum tarihini gun, ay ve yil olarak sec.");
+          _uyar("Doğum tarihini gün, ay ve yıl olarak seç.");
           return;
         }
         if (_sifre.text.length < 6) {
-          _uyar("En az 6 karakterli bir sifre belirle.");
+          _uyar("En az 6 karakterli bir şifre belirle.");
           return;
         }
         if (_cinsiyet.isEmpty || _aranan.isEmpty) {
-          _uyar("Cinsiyet ve kimi aradigini sec.");
+          _uyar("Cinsiyet ve kimi aradığını seç.");
           return;
         }
         if (_il == null) {
-          _uyar("Il sec (ya da konumunu bul).");
+          _uyar("İl seç (ya da konumunu bul).");
           return;
         }
         await Api.kayitKodIste(_eposta.text.trim());
@@ -118,7 +118,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         if (!mounted) return;
         _kod.clear();
         _geriSayimBaslat();
-        blvBildir(context, "Yeni kod gonderildi.");
+        blvBildir(context, "Yeni kod gönderildi.");
       });
 
   /// Son adim: kodu ve toplanan bilgileri gonderip hesabi acar.
@@ -153,11 +153,11 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
               if (!mounted) return;
               _geriSayimBaslat();
               blvBildir(context,
-                  "Kodun suresi dolmustu. E-postana yeni bir kod gonderdik.", hata: true);
+                  "Kodun süresi dolmuştu. E-postana yeni bir kod gönderdik.", hata: true);
             } catch (_) {
               if (mounted) {
                 blvBildir(context,
-                    "Kodun suresi dolmus. Birkac saniye sonra 'Kodu tekrar gonder'e bas.",
+                    "Kodun süresi dolmuş. Birkaç saniye sonra 'Kodu tekrar gönder'e bas.",
                     hata: true);
               }
             }
@@ -176,7 +176,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
     return Scaffold(
       backgroundColor: blvZemin,
       appBar: AppBar(
-        title: const Text("Hesap olustur"),
+        title: const Text("Hesap oluştur"),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -226,7 +226,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const Text("E-posta adresin",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text("Once seni taniyalim, dogrulama kodunu en sonda gonderecegiz.",
+        Text("Önce seni tanıyalım, doğrulama kodunu en sonda göndereceğiz.",
             style: TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
@@ -247,11 +247,11 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
       ];
 
   List<Widget> _kodAdimi() => [
-        const Text("Dogrulama kodu",
+        const Text("Doğrulama kodu",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text("${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik. "
-            "Kodu yazinca hesabin acilacak.",
+        Text("${_eposta.text.trim()} adresine 6 haneli bir kod gönderdik. "
+            "Kodu yazınca hesabin açılacak.",
             style: TextStyle(color: blvGri, height: 1.4)),
         const SizedBox(height: 22),
         TextField(
@@ -266,24 +266,24 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         ),
         const SizedBox(height: 16),
         BlvGecisButon(
-          metin: "Hesabi olustur",
+          metin: "Hesabı oluştur",
           mesgul: _mesgul,
           basinca: _mesgul ? null : _tamamla,
         ),
         TextButton(
           onPressed: (_geriSayim > 0 || _mesgul) ? null : _kodTekrar,
-          child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Kodu tekrar gonder"),
+          child: Text(_geriSayim > 0 ? "Yeni kod ($_geriSayim sn)" : "Kodu tekrar gönder"),
         ),
         const SizedBox(height: 8),
         Text(
-          "Kod gelmediyse gereksiz (spam) klasorune de bak.",
+          "Kod gelmediyse gereksiz (spam) klasörüne de bak.",
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: blvSolukGri),
         ),
       ];
 
   List<Widget> _profilAdimi() => [
-        const Text("Seni taniyalim",
+        const Text("Seni tanıyalım",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 20),
         TextField(
@@ -295,7 +295,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text("Dogum tarihin", style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text("Doğum tarihin", style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         DogumTarihiSecici(
           gun: _gun,
@@ -312,7 +312,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           controller: _sifre,
           obscureText: !_sifreGorunsun,
           decoration: InputDecoration(
-            labelText: "Sifre (en az 6 karakter)",
+            labelText: "Şifre (en az 6 karakter)",
             prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
             suffixIcon: IconButton(
               icon: Icon(_sifreGorunsun ? Icons.visibility_off : Icons.visibility,
@@ -326,19 +326,19 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         const SizedBox(height: 8),
         _secimSatiri(
           secili: _cinsiyet,
-          secenekler: const {"kadin": "Kadin", "erkek": "Erkek", "diger": "Diger"},
+          secenekler: const {"kadin": "Kadın", "erkek": "Erkek", "diger": "Diğer"},
           sec: (v) => setState(() => _cinsiyet = v),
         ),
         const SizedBox(height: 18),
-        const Text("Kimi ariyorsun", style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text("Kimi arıyorsun", style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         _secimSatiri(
           secili: _aranan,
-          secenekler: const {"kadin": "Kadin", "erkek": "Erkek", "herkes": "Herkes"},
+          secenekler: const {"kadin": "Kadın", "erkek": "Erkek", "herkes": "Herkes"},
           sec: (v) => setState(() => _aranan = v),
         ),
         const SizedBox(height: 20),
-        const Text("Nerede yasiyorsun", style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text("Nerede yaşıyorsun", style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         IlIlceSecici(
           il: _il,
@@ -377,8 +377,8 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
         ),
         const SizedBox(height: 12),
         Text(
-          "Hesap olusturarak kullanim kosullarini ve gizlilik politikasini kabul etmis olursun. "
-          "Buluvo yalnizca 18 yas ve uzeri icindir.",
+          "Hesap oluşturarak kullanım koşullarını ve gizlilik politikasını kabul etmiş olursun. "
+          "Buluvo yalnızca 18 yaş ve üzeri içindir.",
           style: TextStyle(fontSize: 12, color: blvGri),
           textAlign: TextAlign.center,
         ),
