@@ -40,7 +40,7 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
     } on ApiHata catch (e) {
       if (mounted) setState(() => _hata = e.mesaj);
     } catch (_) {
-      if (mounted) setState(() => _hata = "Baglanti kurulamadi.");
+      if (mounted) setState(() => _hata = "Bağlantı kurulamadı.");
     } finally {
       if (mounted) setState(() => _calisiyor = false);
     }
@@ -55,21 +55,21 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
         await Api.sifreYenile(_eposta.text.trim(), _kod.text.trim(), _sifre.text);
         if (!mounted) return;
         Navigator.of(context).pop();
-        blvBildir(context, "Sifren guncellendi, yeni sifrenle girebilirsin.");
+        blvBildir(context, "Şifren güncellendi, yeni şifrenle girebilirsin.");
       });
 
   @override
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Sifremi unuttum")),
+      appBar: AppBar(title: const Text("Şifremi unuttum")),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         children: [
           Text(
             _kodAsamasi
-                ? "${_eposta.text.trim()} adresine 6 haneli bir kod gonderdik. Kodu ve yeni sifreni yaz."
-                : "Hesabinin e-posta adresini yaz, sifreni yenilemen icin kod gonderelim.",
+                ? "${_eposta.text.trim()} adresine 6 haneli bir kod gönderdik. Kodu ve yeni şifreni yaz."
+                : "Hesabının e-posta adresini yaz, şifreni yenilemen için kod gönderelim.",
             style: TextStyle(color: blvGri, height: 1.4),
           ),
           const SizedBox(height: 20),
@@ -98,7 +98,7 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
               controller: _sifre,
               obscureText: true,
               decoration: InputDecoration(
-                labelText: "Yeni sifre (en az 6 karakter)",
+                labelText: "Yeni şifre (en az 6 karakter)",
                 prefixIcon: Icon(Icons.lock_outline, color: blvSolukGri),
               ),
             ),
@@ -120,14 +120,14 @@ class _SifreSifirlaDurum extends State<SifreSifirlaEkrani> {
           ],
           const SizedBox(height: 22),
           BlvGecisButon(
-            metin: _kodAsamasi ? "Sifremi degistir" : "Kod gonder",
+            metin: _kodAsamasi ? "Şifremi değiştir" : "Kod gönder",
             mesgul: _calisiyor,
             basinca: _calisiyor ? null : (_kodAsamasi ? _yenile : _kodGonder),
           ),
           if (_kodAsamasi)
             TextButton(
               onPressed: _calisiyor ? null : () => setState(() => _kodAsamasi = false),
-              child: const Text("E-postayi degistir"),
+              child: const Text("E-postayi değiştir"),
             ),
         ],
       ),
