@@ -39,7 +39,7 @@ class AcilisEkrani extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  "Arkadaslik ve sohbet",
+                  "Arkadaşlık ve sohbet",
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 15,
