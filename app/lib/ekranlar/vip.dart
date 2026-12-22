@@ -81,7 +81,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _hata = "Baglanti kurulamadi.";
+          _hata = "Bağlantı kurulamadı.";
           _yukleniyor = false;
         });
       }
@@ -119,7 +119,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
     if (p == null) return;
     final urun = _urunler[p["playId"]?.toString()];
     if (urun == null) {
-      blvBildir(context, "Bu paket su an Play Store'da bulunamadi.", hata: true);
+      blvBildir(context, "Bu paket şu an Play Store'da bulunamadı.", hata: true);
       return;
     }
     setState(() => _islemde = true);
@@ -128,7 +128,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
     } catch (_) {
       if (mounted) {
         setState(() => _islemde = false);
-        blvBildir(context, "Odeme ekrani acilamadi.", hata: true);
+        blvBildir(context, "Ödeme ekrani açılamadı.", hata: true);
       }
     }
   }
@@ -137,9 +137,9 @@ class _VipEkraniDurum extends State<VipEkrani> {
     setState(() => _islemde = true);
     try {
       await Odeme.geriYukle();
-      if (mounted) blvBildir(context, "Satin almalar kontrol ediliyor.");
+      if (mounted) blvBildir(context, "Satın almalar kontrol ediliyor.");
     } catch (_) {
-      if (mounted) blvBildir(context, "Satin almalar okunamadi.", hata: true);
+      if (mounted) blvBildir(context, "Satın almalar okunamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -195,7 +195,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
         ),
         const SizedBox(height: 6),
         const Text(
-          "Mesajlasma disinda sinirsiz begeni",
+          "Mesajlaşma dışında sınırsız beğeni",
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white70, fontSize: 14),
         ),
@@ -225,7 +225,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
               const Icon(Icons.card_giftcard, color: _altin, size: 18),
               const SizedBox(width: 7),
               Text(
-                "Bu pakette ${secili["superLike"]} Super Like hediye",
+                "Bu pakette ${seçili["superLike"]} Super Like hediye",
                 style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
             ],
@@ -238,14 +238,14 @@ class _VipEkraniDurum extends State<VipEkrani> {
           children: [
             TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text("Simdi degil",
+              child: const Text("Şimdi değil",
                   style:
                       TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
             ),
             const Text("|", style: TextStyle(color: Colors.white24)),
             TextButton(
               onPressed: _islemde ? null : _geriYukle,
-              child: const Text("Satin almalari geri yukle",
+              child: const Text("Satın almaları geri yükle",
                   style:
                       TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
             ),
@@ -253,9 +253,9 @@ class _VipEkraniDurum extends State<VipEkrani> {
         ),
         const SizedBox(height: 8),
         const Text(
-          "Abonelik, mevcut donem bitiminden en az 24 saat once iptal edilmedigi "
-          "surece otomatik olarak yenilenir. Aboneligini magaza hesap ayarlarindan "
-          "istedigin zaman yonetebilir veya iptal edebilirsin.",
+          "Abonelik, mevcut donem bitiminden en az 24 saat önce iptal edilmediği "
+          "sürece otomatik olarak yenilenir. Aboneliğini mağaza hesap ayarlarından "
+          "istediğin zaman yönetebilir veya iptal edebilirsin.",
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.5),
         ),
@@ -263,10 +263,10 @@ class _VipEkraniDurum extends State<VipEkrani> {
         const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text("Kullanim sartlari",
+            Text("Kullanım şartları",
                 style: TextStyle(color: Colors.white54, fontSize: 12)),
             SizedBox(width: 22),
-            Text("Gizlilik politikasi",
+            Text("Gizlilik politikası",
                 style: TextStyle(color: Colors.white54, fontSize: 12)),
           ],
         ),
@@ -321,7 +321,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Baglanti kurulamadi.", hata: true);
+      if (mounted) blvBildir(context, "Bağlantı kurulamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _gizliIsliyor = false);
     }
@@ -344,8 +344,8 @@ class _VipEkraniDurum extends State<VipEkrani> {
           Expanded(
             child: Text(
               kalan is num
-                  ? "VIP uyeligin aktif. $kalan gun kaldi."
-                  : "VIP uyeligin aktif.",
+                  ? "VIP üyeliğin aktif. $kalan gün kaldı."
+                  : "VIP üyeliğin aktif.",
               style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
           ),
@@ -372,7 +372,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
                   color: _altin,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text("En populer",
+                child: const Text("En popüler",
                     style: TextStyle(
                         color: Color(0xFF3A0E24),
                         fontSize: 11,
@@ -530,7 +530,7 @@ Future<void> blvVipGerekli(BuildContext baglam, String mesaj) async {
     builder: (b) => AlertDialog(
       backgroundColor: blvYuzey,
       surfaceTintColor: Colors.transparent,
-      title: const Text("VIP uyelik"),
+      title: const Text("VIP üyelik"),
       content: Text(mesaj),
       actions: [
         TextButton(
