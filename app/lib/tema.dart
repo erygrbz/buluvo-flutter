@@ -359,14 +359,25 @@ class BlvYuvarlakButon extends StatelessWidget {
 /// Hata ve bilgi mesajlari icin tek bicim.
 void blvBildir(BuildContext baglam, String mesaj, {bool hata = false}) {
   if (!baglam.mounted) return;
-  ScaffoldMessenger.of(baglam).showSnackBar(
-    SnackBar(
-      content: Text(mesaj, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
-      backgroundColor: hata ? const Color(0xFFC02626) : blvYuzey,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    ),
-  );
+  // Acik temada yuzey neredeyse beyazdi; yazi da acik renk gelince bildirim
+  // bembeyaz bir serit gibi gorunuyordu. Artik iki temada da kontrast var.
+  final zemin = hata
+      ? const Color(0xFFC02626)
+      : (blvAcikTema ? const Color(0xFF241D33) : _kYuzey);
+  ScaffoldMessenger.of(baglam)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(mesaj,
+            style: GoogleFonts.plusJakartaSans(
+                color: Colors.white, fontWeight: FontWeight.w600)),
+        backgroundColor: zemin,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+        duration: Duration(seconds: hata ? 4 : 3),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
 }
 
 /// Tema secimi: koyu / acik / telefonla ayni. Secim telefonda saklanir.
