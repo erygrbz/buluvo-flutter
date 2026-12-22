@@ -63,7 +63,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
       setState(() { _yukleniyor = false; _hata = h.mesaj; });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _yukleniyor = false; _hata = "Baglanti kurulamadi."; });
+      setState(() { _yukleniyor = false; _hata = "Bağlantı kurulamadı."; });
     }
   }
 
@@ -71,11 +71,11 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     final onay = await showDialog<bool>(
       context: context,
       builder: (b) => AlertDialog(
-        title: const Text("Cikis yap"),
-        content: const Text("Oturumunu kapatmak istedigine emin misin?"),
+        title: const Text("Çıkış yap"),
+        content: const Text("Oturumunu kapatmak istediğine emin misin?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
-          FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Cikis yap")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
+          FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Çıkış yap")),
         ],
       ),
     );
@@ -90,16 +90,16 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     final onay = await showDialog<bool>(
       context: context,
       builder: (b) => AlertDialog(
-        title: const Text("Hesabimi sil"),
+        title: const Text("Hesabımı sil"),
         content: const Text(
-            "Hesabin kapatilacak, profilin kimseye gorunmeyecek ve tum sohbetlerin kapanacak. "
-            "Bu islem geri alinamaz. Devam etmek istiyor musun?"),
+            "Hesabın kapatılacak, profilin kimseye görünmeyecek ve tüm sohbetlerin kapanacak. "
+            "Bu işlem geri alınamaz. Devam etmek istiyor musun?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD1365A)),
             onPressed: () => Navigator.pop(b, true),
-            child: const Text("Hesabimi sil"),
+            child: const Text("Hesabımı sil"),
           ),
         ],
       ),
@@ -129,18 +129,18 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     try {
       final bayt = await dosya.readAsBytes();
       if (bayt.lengthInBytes > 8 * 1024 * 1024) {
-        if (mounted) blvBildir(context, "Fotograf en fazla 8 MB olabilir.", hata: true);
+        if (mounted) blvBildir(context, "Fotoğraf en fazla 8 MB olabilir.", hata: true);
         return;
       }
       await Api.fotoYukle(base64Encode(bayt));
       await _getir();
       if (mounted) {
-        blvBildir(context, "Fotograf eklendi. Onaylanana kadar yalnizca sen gorursun.");
+        blvBildir(context, "Fotoğraf eklendi. Onaylanana kadar yalnızca sen görürsün.");
       }
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Fotograf yuklenemedi.", hata: true);
+      if (mounted) blvBildir(context, "Fotoğraf yüklenemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _fotoIsliyor = false);
     }
@@ -150,10 +150,10 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     final onay = await showDialog<bool>(
       context: context,
       builder: (b) => AlertDialog(
-        title: const Text("Fotografi sil"),
-        content: const Text("Bu fotograf profilinden kaldirilacak. Emin misin?"),
+        title: const Text("Fotoğrafı sil"),
+        content: const Text("Bu fotoğraf profilinden kaldırılacak. Emin misin?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD1365A)),
             onPressed: () => Navigator.pop(b, true),
@@ -170,7 +170,7 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Fotograf silinemedi.", hata: true);
+      if (mounted) blvBildir(context, "Fotoğraf silinemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _fotoIsliyor = false);
     }
@@ -376,8 +376,8 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
           Text(profil["bio"].toString(), style: TextStyle(color: blvLacivert)),
           const SizedBox(height: 20),
         ],
-        _bilgi("Fotograf",
-            bekleyen > 0 ? "$onayli onayli, $bekleyen inceleniyor" : "$onayli onayli"),
+        _bilgi("Fotoğraf",
+            bekleyen > 0 ? "$onayli onaylı, $bekleyen inceleniyor" : "$onayli onaylı"),
         _bilgi("Profil doluluk", "%${profil["completeness"] ?? 0}"),
         if (profil["intent"] != null)
           _bilgi("İlişki türü", blvEtiket(profil["intent"])),
@@ -387,21 +387,21 @@ class _ProfilEkraniDurum extends State<ProfilEkrani> {
         FilledButton.icon(
           onPressed: () => _duzenle(profil),
           icon: const Icon(Icons.edit_outlined),
-          label: const Text("Profili duzenle"),
+          label: const Text("Profili düzenle"),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: _cikis,
           icon: const Icon(Icons.logout),
-          label: const Text("Cikis yap"),
+          label: const Text("Çıkış yap"),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
         const SizedBox(height: 22),
         Center(
           child: TextButton(
             onPressed: _hesabiSil,
-            child: const Text("Hesabimi sil", style: TextStyle(color: Color(0xFFD1365A))),
+            child: const Text("Hesabımı sil", style: TextStyle(color: Color(0xFFD1365A))),
           ),
         ),
         const SizedBox(height: 20),
