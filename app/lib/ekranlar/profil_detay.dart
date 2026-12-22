@@ -31,7 +31,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     } on ApiHata catch (e) {
       if (mounted) setState(() { _hata = e.mesaj; _yukleniyor = false; });
     } catch (_) {
-      if (mounted) setState(() { _hata = "Baglanti kurulamadi."; _yukleniyor = false; });
+      if (mounted) setState(() { _hata = "Bağlantı kurulamadı."; _yukleniyor = false; });
     }
   }
 
@@ -40,9 +40,9 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       context: context,
       builder: (b) => AlertDialog(
         title: const Text("Engelle"),
-        content: const Text("Bu kisi seni goremeyecek ve aranizdaki sohbet kapanacak. Emin misin?"),
+        content: const Text("Bu kişi seni göremeyecek ve aranızdaki sohbet kapanacak. Emin misin?"),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
           FilledButton(onPressed: () => Navigator.pop(b, true), child: const Text("Engelle")),
         ],
       ),
@@ -52,7 +52,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       await Api.engelle(widget.uyeId);
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      blvBildir(context, "Kisi engellendi.");
+      blvBildir(context, "Kişi engellendi.");
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     }
@@ -63,9 +63,9 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       "sahte_profil": "Sahte profil",
       "taciz": "Taciz veya hakaret",
       "dolandiricilik": "Dolandiricilik",
-      "uygunsuz_icerik": "Uygunsuz icerik",
-      "resit_degil": "Resit degil",
-      "diger": "Diger",
+      "uygunsuz_icerik": "Uygunsuz içerik",
+      "resit_degil": "Reşit değil",
+      "diger": "Diğer",
     };
     final secim = await showModalBottomSheet<String>(
       context: context,
@@ -75,7 +75,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
           children: [
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Text("Sikayet sebebi", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              child: Text("Şikayet sebebi", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ),
             for (final e in sebepler.entries)
               ListTile(title: Text(e.value), onTap: () => Navigator.pop(b, e.key)),
@@ -87,7 +87,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     if (secim == null) return;
     try {
       await Api.sikayet(widget.uyeId, secim, "");
-      if (mounted) blvBildir(context, "Sikayetin ekibimize iletildi.");
+      if (mounted) blvBildir(context, "Şikayetin ekibimize iletildi.");
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     }
@@ -101,11 +101,11 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     try {
       final d = await Api.begen(widget.uyeId);
       if (!mounted) return;
-      blvBildir(context, d["eslesme"] == true ? "Eslestiniz!" : "Begenin gonderildi.");
+      blvBildir(context, d["eslesme"] == true ? "Eşleştiniz!" : "Beğenin gönderildi.");
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Begeni gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Beğeni gönderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -129,7 +129,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
+      if (mounted) blvBildir(context, "Sohbet açılamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _islemde = false);
     }
@@ -144,7 +144,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
       return Scaffold(
         backgroundColor: blvZemin,
         appBar: AppBar(),
-        body: Center(child: Text(_hata ?? "Profil acilamadi.")),
+        body: Center(child: Text(_hata ?? "Profil açılamadı.")),
       );
     }
     final p = (_d!["profil"] as Map).cast<String, dynamic>();
@@ -159,7 +159,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
           PopupMenuButton<String>(
             onSelected: (s) => s == "engelle" ? _engelle() : _sikayet(),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: "sikayet", child: Text("Sikayet et")),
+              PopupMenuItem(value: "sikayet", child: Text("Şikayet et")),
               PopupMenuItem(value: "engelle", child: Text("Engelle")),
             ],
           ),
@@ -172,7 +172,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
             children: [
               Expanded(
                 child: BlvGecisButon(
-                  metin: "Begen",
+                  metin: "Beğen",
                   yukseklik: 50,
                   basinca: _islemde ? null : _begen,
                 ),
@@ -252,7 +252,7 @@ class _ProfilDetayDurum extends State<ProfilDetayEkrani> {
                 _satir("Diller", p["languages"]),
                 if (ilgiler.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  const Text("Ilgi alanlari", style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text("İlgi alanları", style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
