@@ -149,9 +149,9 @@ class _KabukDurum extends State<Kabuk> {
             height: 64,
             child: Row(
               children: [
-                _sekmeDugme(0, Icons.favorite, Icons.favorite_border, "Kaydir"),
-                _sekmeDugme(1, Icons.explore, Icons.explore_outlined, "Kesfet"),
-                _sekmeDugme(2, Icons.favorite, Icons.favorite_border, "Begeniler",
+                _sekmeDugme(0, Icons.favorite, Icons.favorite_border, "Kaydır"),
+                _sekmeDugme(1, Icons.explore, Icons.explore_outlined, "Keşfet"),
+                _sekmeDugme(2, Icons.favorite, Icons.favorite_border, "Beğeniler",
                     rozet: _begeniRozet),
                 _sekmeDugme(3, Icons.chat_bubble, Icons.chat_bubble_outline, "Sohbet",
                     rozet: _mesajRozet),
@@ -214,7 +214,7 @@ class _KabukDurum extends State<Kabuk> {
   }
 }
 
-/// Beni begenenler — sitedeki "Begeniler" sekmesinin karsiligi.
+/// Beni begenenler — sitedeki "Beğeniler" sekmesinin karsiligi.
 class BegenilerEkrani extends StatefulWidget {
   const BegenilerEkrani({super.key});
 
@@ -253,7 +253,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() { _hata = "Baglanti kurulamadi."; _yukleniyor = false; });
+      if (mounted) setState(() { _hata = "Bağlantı kurulamadı."; _yukleniyor = false; });
     }
   }
 
@@ -262,7 +262,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
     return Scaffold(
       backgroundColor: blvZemin,
       appBar: AppBar(
-        title: const Text("Seni begenenler"),
+        title: const Text("Seni beğenenler"),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -304,7 +304,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
 
   /// Begenen kisiye dogrudan mesaj yazma penceresi.
   Future<void> _mesaj(Map k) async {
-    final ad = (k["ad"] ?? "Bu kisi").toString();
+    final ad = (k["ad"] ?? "Bu kişi").toString();
     final yazi = TextEditingController();
     final metin = await showModalBottomSheet<String>(
       context: context,
@@ -319,7 +319,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("$ad kisisine mesaj",
+            Text("$ad kişisine mesaj",
                 style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             TextField(
@@ -330,11 +330,11 @@ class BegenilerDurum extends State<BegenilerEkrani> {
               maxLength: 500,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                  hintText: "Seni begenmis, bir merhaba de!", counterText: ""),
+                  hintText: "Seni beğenmiş, bir merhaba de!", counterText: ""),
             ),
             const SizedBox(height: 12),
             BlvGecisButon(
-              metin: "Gonder",
+              metin: "Gönder",
               basinca: () {
                 final m = yazi.text.trim();
                 if (m.isNotEmpty) Navigator.pop(b, m);
@@ -350,7 +350,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
       final d = await Api.sohbetBaslat(k["id"].toString());
       await Api.mesajGonder(d["sohbet"].toString(), metin);
       await JetonDurum.tazele();
-      if (mounted) blvBildir(context, "Mesajin gonderildi.");
+      if (mounted) blvBildir(context, "Mesajın gönderildi.");
     } on ApiHata catch (h) {
       if (!mounted) return;
       if (h.jetonYetersiz) {
@@ -359,7 +359,7 @@ class BegenilerDurum extends State<BegenilerEkrani> {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Mesaj gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Mesaj gönderilemedi.", hata: true);
     }
   }
 
