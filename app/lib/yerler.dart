@@ -115,7 +115,7 @@ class Yerler {
   }
 
   /// Cihaz konumundan il bulur. Basarisizsa nedenini birlikte dondurur,
-  /// boylece kullaniciya "ne yapmali" diyebiliyoruz.
+  /// boylece kullaniciya "ne yapmalı" diyebiliyoruz.
   static Future<KonumSonuc> konumdanIl() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return KonumSonuc.hata(
@@ -128,10 +128,10 @@ class Yerler {
     }
     if (izin == LocationPermission.deniedForever) {
       return KonumSonuc.hata(
-          "Konum izni kapali. Ayarlar > Uygulamalar > Buluvo > Izinler > Konum'dan acabilirsin.");
+          "Konum izni kapalı. Ayarlar > Uygulamalar > Buluvo > İzinler > Konum'dan açabilirsin.");
     }
     if (izin == LocationPermission.denied) {
-      return KonumSonuc.hata("Konum izni verilmedi. Ili listeden de secebilirsin.");
+      return KonumSonuc.hata("Konum izni verilmedi. İli listeden de seçebilirsin.");
     }
 
     Position? k;
@@ -153,19 +153,19 @@ class Yerler {
     k ??= await Geolocator.getLastKnownPosition();
     if (k == null) {
       return KonumSonuc.hata(
-          "Konum su an alinamadi. Acik alanda tekrar dene ya da ili listeden sec.");
+          "Konum şu an alınamadı. Açık alanda tekrar dene ya da ili listeden seç.");
     }
 
     try {
       await yukle();
     } catch (_) {
-      return KonumSonuc.hata("Il listesi alinamadi. Internetini kontrol et.");
+      return KonumSonuc.hata("İl listesi alınamadı. İnternetini kontrol et.");
     }
 
     final il = enYakinIl(k.latitude, k.longitude);
     final ilce = il == null ? null : await ilceCoz(k.latitude, k.longitude, il);
     if (il == null) {
-      return KonumSonuc.hata("Konumun Turkiye disinda gorunuyor. Ili listeden sec.");
+      return KonumSonuc.hata("Konumun Türkiye dışında görünüyor. İli listeden seç.");
     }
     return KonumSonuc.basarili(il, ilce);
   }
@@ -223,7 +223,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
       final sonuc = await Yerler.konumdanIl();
       if (!mounted) return;
       if (!sonuc.oldu) {
-        blvBildir(context, sonuc.neden ?? "Konum alinamadi.", hata: true);
+        blvBildir(context, sonuc.neden ?? "Konum alınamadı.", hata: true);
       } else {
         setState(() {
           _il = sonuc.il;
@@ -233,7 +233,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
         blvBildir(context, "Konumun: ${sonuc.yazi}");
       }
     } catch (e) {
-      if (mounted) blvBildir(context, "Konum alinamadi: $e", hata: true);
+      if (mounted) blvBildir(context, "Konum alınamadı: $e", hata: true);
     } finally {
       if (mounted) setState(() => _konumAraniyor = false);
     }
@@ -363,7 +363,7 @@ class _DogumTarihiSeciciDurum extends State<DogumTarihiSecici> {
           child: DropdownButtonFormField<int>(
             initialValue: gunler.contains(_gun) ? _gun : null,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: "Gun"),
+            decoration: const InputDecoration(labelText: "Gün"),
             dropdownColor: blvYuzey,
             items: [for (final g in gunler) DropdownMenuItem(value: g, child: Text("$g"))],
             onChanged: (d) {
@@ -398,7 +398,7 @@ class _DogumTarihiSeciciDurum extends State<DogumTarihiSecici> {
           child: DropdownButtonFormField<int>(
             initialValue: yillar.contains(_yil) ? _yil : null,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: "Yil"),
+            decoration: const InputDecoration(labelText: "Yıl"),
             dropdownColor: blvYuzey,
             items: [for (final y in yillar) DropdownMenuItem(value: y, child: Text("$y"))],
             onChanged: (d) {
