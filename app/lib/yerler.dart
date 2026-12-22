@@ -119,7 +119,7 @@ class Yerler {
   static Future<KonumSonuc> konumdanIl() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return KonumSonuc.hata(
-          "Telefonun konum servisi kapali. Ayarlardan konumu acip tekrar dene.");
+          "Telefonun konum servisi kapalı. Ayarlardan konumu açıp tekrar dene.");
     }
 
     var izin = await Geolocator.checkPermission();
@@ -259,7 +259,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
           initialValue: ilAdlari.contains(_il) ? _il : null,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: "Il",
+            labelText: "İl",
             prefixIcon: Icon(Icons.location_city, color: blvSolukGri),
           ),
           dropdownColor: blvYuzey,
@@ -279,7 +279,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
           initialValue: ilceListe.contains(_ilce) ? _ilce : null,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: _il == null ? "Ilce (once il sec)" : "Ilce",
+            labelText: _il == null ? "İlçe (önce il seç)" : "İlçe",
             prefixIcon: Icon(Icons.place_outlined, color: blvSolukGri),
           ),
           dropdownColor: blvYuzey,
@@ -299,7 +299,7 @@ class _IlIlceSeciciDurum extends State<IlIlceSecici> {
           icon: _konumAraniyor
               ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.my_location, size: 18),
-          label: Text(_konumAraniyor ? "Konum araniyor..." : "Konumumu bul"),
+          label: Text(_konumAraniyor ? "Konum aranıyor..." : "Konumumu bul"),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
         ),
       ],
