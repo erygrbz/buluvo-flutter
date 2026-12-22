@@ -37,12 +37,12 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
 
   static const _niyetler = {
     "evlilik": "Evlilik",
-    "ciddi_iliski": "Ciddi iliski",
-    "arkadaslik": "Arkadaslik",
-    "kisa_sureli": "Kisa sureli",
-    "emin_degil": "Emin degilim",
+    "ciddi_iliski": "Ciddi ilişki",
+    "arkadaslik": "Arkadaşlık",
+    "kisa_sureli": "Kısa süreli",
+    "emin_degil": "Emin değilim",
   };
-  static const _arayislar = {"kadin": "Kadin", "erkek": "Erkek", "herkes": "Herkes"};
+  static const _arayislar = {"kadin": "Kadın", "erkek": "Erkek", "herkes": "Herkes"};
 
   static const _medeniDurumlar = {
     "bekar": "Bekâr",
@@ -52,8 +52,8 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
 
   static const _egitimler = {
     "lise": "Lise",
-    "universite": "Universite",
-    "yuksek_lisans": "Yuksek lisans",
+    "universite": "Üniversite",
+    "yuksek_lisans": "Yüksek lisans",
     "doktora": "Doktora",
   };
 
@@ -65,9 +65,9 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   /// Mavi tik icin eksik alanlarin okunabilir adlari.
   static const _eksikAdlari = {
     "first_name": "Ad",
-    "birth_year": "Dogum yili",
+    "birth_year": "Doğum yili",
     "gender": "Cinsiyet",
-    "seeking": "Kimi ariyorsun",
+    "seeking": "Kimi arıyorsun",
     "city": "Şehir",
     "district": "İlçe",
     "bio": "Hakkimda",
@@ -180,11 +180,11 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
             .toList();
       });
       Navigator.of(context).pop(true);
-      blvBildir(context, "Profil guncellendi.");
+      blvBildir(context, "Profil güncellendi.");
     } on ApiHata catch (e) {
       if (mounted) blvBildir(context, e.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Baglanti kurulamadi.", hata: true);
+      if (mounted) blvBildir(context, "Bağlantı kurulamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _calisiyor = false);
     }
@@ -194,7 +194,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Profili duzenle")),
+      appBar: AppBar(title: const Text("Profili düzenle")),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
         children: [
@@ -240,7 +240,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
             degisti: (v) => setState(() => _niyet = v),
           ),
           _secim<String>(
-            etiket: "Kimi ariyorsun",
+            etiket: "Kimi arıyorsun",
             deger: _arayis,
             secenekler: _arayislar,
             degisti: (v) => setState(() => _arayis = v),
@@ -322,8 +322,8 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
           const SizedBox(height: 10),
           Text(
             _rozet
-                ? "Profilin mavi tik aldi. Dolu profiller destede daha cok one cikar."
-                : "Profilini %$_esik doldurdugunda adinin yaninda mavi tik gorunur.",
+                ? "Profilin mavi tik aldı. Dolu profiller destede daha çok öne çıkar."
+                : "Profilini %$_esik doldurduğunda adının yanında mavi tik görünür.",
             style: TextStyle(fontSize: 12.5, color: blvGri, height: 1.35),
           ),
           if (_eksikler.isNotEmpty) ...[
@@ -375,8 +375,8 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _baslik("Ilgi alanlarin",
-            alt: "En az 3 tane sec. Ortak ilgi alanlari destede one cikar."),
+        _baslik("İlgi alanların",
+            alt: "En az 3 tane seç. Ortak ilgi alanları destede öne çıkar."),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -420,8 +420,8 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _baslik("Seni taniyalim",
-            alt: "Kisa cevaplar profilini canlandirir ve sohbet baslatmayi kolaylastirir."),
+        _baslik("Seni tanıyalım",
+            alt: "Kısa cevaplar profilini canlandırır ve sohbet başlatmayı kolaylaştırır."),
         for (final q in _sorular)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
@@ -471,7 +471,7 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _baslik("Diller", alt: "Konustugun dilleri sec."),
+        _baslik("Diller", alt: "Konuştuğun dilleri seç."),
         Wrap(
           spacing: 8,
           runSpacing: 8,
