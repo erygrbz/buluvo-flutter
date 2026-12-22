@@ -39,7 +39,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     } on ApiHata catch (e) {
       if (mounted) setState(() { _hata = e.mesaj; _yukleniyor = false; });
     } catch (_) {
-      if (mounted) setState(() { _hata = "Baglanti kurulamadi."; _yukleniyor = false; });
+      if (mounted) setState(() { _hata = "Bağlantı kurulamadı."; _yukleniyor = false; });
     }
   }
 
@@ -67,9 +67,9 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
       final d = await Api.begen(id);
       if (!mounted) return;
       if (d["eslesme"] == true && d["sohbet"] != null) {
-        blvBildir(context, "${k["ad"] ?? "Bu kisi"} ile eslestiniz!");
+        blvBildir(context, "${k["ad"] ?? "Bu kisi"} ile eşleştiniz!");
       } else {
-        blvBildir(context, "Begenin gonderildi.");
+        blvBildir(context, "Beğenin gönderildi.");
       }
       setState(() => _kisiler = _kisiler.where((x) => (x as Map)["id"].toString() != id).toList());
       await _begeniHakki(d);
@@ -82,7 +82,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
         blvBildir(context, e.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Begeni gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Beğeni gönderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _islemdeki = null);
     }
@@ -92,7 +92,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
   Future<void> _mesaj(Map<String, dynamic> k) async {
     final id = k["id"].toString();
     if (_islemdeki != null) return;
-    final ad = (k["ad"] ?? "Bu kisi").toString();
+    final ad = (k["ad"] ?? "Bu kişi").toString();
     final foto = Api.fotoUrl(k["foto"]);
     final yazi = TextEditingController();
     bool gidiyor = false;
@@ -132,7 +132,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text("$ad kisisine mesaj",
+                    child: Text("$ad kişisine mesaj",
                         style: const TextStyle(
                             fontSize: 16.5, fontWeight: FontWeight.w800)),
                   ),
@@ -147,13 +147,13 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  hintText: "Merhaba! Nasil gidiyor?",
+                  hintText: "Merhaba! Nasıl gidiyor?",
                   counterText: "",
                 ),
               ),
               const SizedBox(height: 14),
               BlvGecisButon(
-                metin: gidiyor ? "Gonderiliyor..." : "Gonder",
+                metin: gidiyor ? "Gonderiliyor..." : "Gönder",
                 basinca: gidiyor
                     ? null
                     : () {
@@ -167,7 +167,7 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(b2, "__sohbet__"),
-                  child: const Text("Sohbeti ac"),
+                  child: const Text("Sohbeti aç"),
                 ),
               ),
             ],
@@ -197,18 +197,18 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
       } else {
         await Api.mesajGonder(sohbetId, sonuc);
         await JetonDurum.tazele();
-        if (mounted) blvBildir(context, "Mesajin $ad kisisine gonderildi.");
+        if (mounted) blvBildir(context, "Mesajın $ad kişisine gönderildi.");
       }
     } on ApiHata catch (e) {
       if (!mounted) return;
       if (e.jetonYetersiz) {
         await blvJetonGerekli(
-            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+            context, "Mesaj göndermek için jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
         blvBildir(context, e.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Sohbet acilamadi.", hata: true);
+      if (mounted) blvBildir(context, "Sohbet açılamadı.", hata: true);
     } finally {
       if (mounted) setState(() => _islemdeki = null);
     }
@@ -218,13 +218,13 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Kesfet")),
+      appBar: AppBar(title: const Text("Keşfet")),
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : _hata != null
               ? _bos(_hata!, Icons.wifi_off)
               : _kisiler.isEmpty
-                  ? _bos("Su an gosterilecek kimse yok.", Icons.search_off)
+                  ? _bos("Şu an gösterilecek kimse yok.", Icons.search_off)
                   : RefreshIndicator(
                       onRefresh: yenile,
                       child: GridView.builder(
