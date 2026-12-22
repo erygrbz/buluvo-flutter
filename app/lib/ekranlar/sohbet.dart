@@ -107,7 +107,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       if (!mounted) return;
       setState(() {
         _yukleniyor = false;
-        if (ilk) _hata = "Baglanti kurulamadi.";
+        if (ilk) _hata = "Bağlantı kurulamadı.";
       });
     }
   }
@@ -166,12 +166,12 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       if (!mounted) return;
       if (h.jetonYetersiz) {
         await blvJetonGerekli(
-            context, "Mesaj gondermek icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+            context, "Mesaj göndermek için jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Mesaj gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Mesaj gönderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _gonderiliyor = false);
     }
@@ -221,7 +221,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
 
       final ham = await dosya.readAsBytes();
       if (ham.lengthInBytes > 8 * 1024 * 1024) {
-        if (mounted) blvBildir(context, "Fotograf cok buyuk (en fazla 8 MB).", hata: true);
+        if (mounted) blvBildir(context, "Fotoğraf çok büyük (en fazla 8 MB).", hata: true);
         return;
       }
       final onizleme = await _onizlemeUret(ham);
@@ -230,7 +230,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     } on ApiHata catch (h) {
       if (mounted) blvBildir(context, h.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Fotograf gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Fotoğraf gönderilemedi.", hata: true);
     } finally {
       if (mounted) setState(() => _fotoGidiyor = false);
     }
@@ -244,11 +244,11 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       builder: (b) => AlertDialog(
         backgroundColor: blvYuzey,
         surfaceTintColor: Colors.transparent,
-        title: const Text("Fotografi ac"),
+        title: const Text("Fotoğrafı aç"),
         content: Text(
-            "Bu fotografin net halini gormek icin $_fotoBedel jeton harcanacak."),
+            "Bu fotoğrafın net halini görmek için $_fotoBedel jeton harcanacak."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: blvPembe, minimumSize: const Size(96, 44)),
@@ -265,17 +265,17 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       await CachedNetworkImage.evictFromCache(Api.mesajFotoUrl(id, kilitli: true));
       await _getir();
       await JetonDurum.tazele();
-      if (mounted) blvBildir(context, "Fotograf acildi.");
+      if (mounted) blvBildir(context, "Fotoğraf açıldı.");
     } on ApiHata catch (h) {
       if (!mounted) return;
       if (h.jetonYetersiz) {
         await blvJetonGerekli(
-            context, "Fotografi acmak icin jetonun yetmiyor. Hemen jeton alabilirsin.");
+            context, "Fotoğrafı açmak için jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
         blvBildir(context, h.mesaj, hata: true);
       }
     } catch (_) {
-      if (mounted) blvBildir(context, "Fotograf acilamadi.", hata: true);
+      if (mounted) blvBildir(context, "Fotoğraf açılamadı.", hata: true);
     }
   }
 
@@ -309,7 +309,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         title: Text(baslik),
         content: Text(metin),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgec")),
+          TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Vazgeç")),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFD1365A), minimumSize: const Size(110, 44)),
@@ -325,17 +325,17 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Future<void> _engelle() async {
     final id = _hedefId;
     if (id == null) {
-      blvBildir(context, "Kisi bilgisi bulunamadi.", hata: true);
+      blvBildir(context, "Kişi bilgisi bulunamadı.", hata: true);
       return;
     }
-    if (!await _onay("Kisiyi engelle",
-        "${widget.baslik} artik seni goremeyecek ve sana yazamayacak.", "Engelle")) {
+    if (!await _onay("Kişiyi engelle",
+        "${widget.baslik} artık seni göremeyecek ve sana yazamayacak.", "Engelle")) {
       return;
     }
     try {
       await Api.engelle(id);
       if (!mounted) return;
-      blvBildir(context, "Kisi engellendi.");
+      blvBildir(context, "Kişi engellendi.");
       Navigator.of(context).pop();
     } on ApiHata catch (h) {
       if (mounted) blvBildir(context, h.mesaj, hata: true);
@@ -347,15 +347,15 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   Future<void> _sikayet() async {
     final id = _hedefId;
     if (id == null) {
-      blvBildir(context, "Kisi bilgisi bulunamadi.", hata: true);
+      blvBildir(context, "Kişi bilgisi bulunamadı.", hata: true);
       return;
     }
     const sebepler = {
-      "uygunsuz": "Uygunsuz icerik",
+      "uygunsuz": "Uygunsuz içerik",
       "taciz": "Taciz veya hakaret",
       "sahte": "Sahte hesap",
       "dolandiricilik": "Dolandiricilik",
-      "diger": "Diger",
+      "diger": "Diğer",
     };
     String secilen = "uygunsuz";
     final aciklama = TextEditingController();
@@ -373,10 +373,10 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("Sikayet et",
+              const Text("Şikayet et",
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text("Sikayetin moderasyon ekibine iletilir.",
+              Text("Şikayetin moderasyon ekibine iletilir.",
                   style: TextStyle(color: blvGri, fontSize: 12.5)),
               const SizedBox(height: 14),
               for (final e in sebepler.entries)
@@ -395,11 +395,11 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                 maxLines: 3,
                 maxLength: 300,
                 decoration: const InputDecoration(
-                    hintText: "Eklemek istedigin bir sey var mi? (istege bagli)",
+                    hintText: "Eklemek istediğin bir şey var mi? (isteğe bağlı)",
                     counterText: ""),
               ),
               const SizedBox(height: 12),
-              BlvGecisButon(metin: "Gonder", basinca: () => Navigator.pop(b2, true)),
+              BlvGecisButon(metin: "Gönder", basinca: () => Navigator.pop(b2, true)),
             ],
           ),
         ),
@@ -410,17 +410,17 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     if (gonder != true || !mounted) return;
     try {
       await Api.sikayet(id, secilen, metin);
-      if (mounted) blvBildir(context, "Sikayetin iletildi, tesekkurler.");
+      if (mounted) blvBildir(context, "Şikayetin iletildi, teşekkürler.");
     } on ApiHata catch (h) {
       if (mounted) blvBildir(context, h.mesaj, hata: true);
     } catch (_) {
-      if (mounted) blvBildir(context, "Sikayet gonderilemedi.", hata: true);
+      if (mounted) blvBildir(context, "Şikayet gönderilemedi.", hata: true);
     }
   }
 
   Future<void> _sohbetSil() async {
     if (!await _onay("Sohbeti sil",
-        "Bu sohbet senin listenden kaldirilir. Karsi taraf gormeye devam eder.", "Sil")) {
+        "Bu sohbet senin listenden kaldırılır. Karşı taraf görmeye devam eder.", "Sil")) {
       return;
     }
     try {
@@ -459,8 +459,8 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             const SizedBox(height: 10),
             ListTile(
               leading: Icon(Icons.delete_outline, color: blvGri),
-              title: const Text("Mesaji sil"),
-              subtitle: Text("Yalnizca senden silinir.",
+              title: const Text("Mesajı sil"),
+              subtitle: Text("Yalnızca senden silinir.",
                   style: TextStyle(color: blvSolukGri, fontSize: 12)),
               onTap: () => Navigator.pop(b, "sil"),
             ),
@@ -479,7 +479,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
 
     if (secim == "kopya") {
       await Clipboard.setData(ClipboardData(text: (m["metin"] ?? "").toString()));
-      if (mounted) blvBildir(context, "Mesaj kopyalandi.");
+      if (mounted) blvBildir(context, "Mesaj kopyalandı.");
       return;
     }
 
@@ -499,7 +499,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   void _profilAc() {
     final id = widget.kisiId ?? _kisiId;
     if (id == null || id.isEmpty) {
-      blvBildir(context, "Profil bilgisi bulunamadi.");
+      blvBildir(context, "Profil bilgisi bulunamadı.");
       return;
     }
     Navigator.of(context).push(
@@ -547,9 +547,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
             color: blvYuzey,
             onSelected: _menuSecildi,
             itemBuilder: (b) => [
-              const PopupMenuItem(value: "profil", child: Text("Profili gor")),
+              const PopupMenuItem(value: "profil", child: Text("Profili gör")),
               const PopupMenuItem(value: "engelle", child: Text("Engelle")),
-              const PopupMenuItem(value: "sikayet", child: Text("Sikayet et")),
+              const PopupMenuItem(value: "sikayet", child: Text("Şikayet et")),
               const PopupMenuItem(value: "sohbetSil", child: Text("Sohbeti sil")),
             ],
           ),
@@ -572,7 +572,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     }
     if (_mesajlar.isEmpty) {
       return Center(
-        child: Text("Ilk mesaji sen yaz.", style: TextStyle(color: blvGri)),
+        child: Text("İlk mesajı sen yaz.", style: TextStyle(color: blvGri)),
       );
     }
     return ListView.builder(
@@ -677,7 +677,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                   const Icon(Icons.lock_rounded, color: Colors.white, size: 30),
                   const SizedBox(height: 10),
                   const Text(
-                    "Fotograf gizli",
+                    "Fotoğraf gizli",
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                   ),
@@ -685,7 +685,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                   FilledButton.icon(
                     onPressed: () => _fotoAc(m),
                     icon: const Icon(Icons.auto_awesome, size: 17),
-                    label: Text("$_fotoBedel jeton ile ac"),
+                    label: Text("$_fotoBedel jeton ile aç"),
                     style: FilledButton.styleFrom(
                       backgroundColor: blvPembe,
                       foregroundColor: Colors.white,
@@ -758,12 +758,12 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2.2, color: blvGri))
                   : Icon(Icons.photo_outlined, color: blvGri, size: 24),
-              tooltip: "Galeriden fotograf",
+              tooltip: "Galeriden fotoğraf",
             ),
             IconButton(
               onPressed: _fotoGidiyor ? null : () => _fotoGonder(kamera: true),
               icon: Icon(Icons.photo_camera_outlined, color: blvGri, size: 24),
-              tooltip: "Kamerayi ac",
+              tooltip: "Kamerayı aç",
             ),
             Expanded(
               child: TextField(
