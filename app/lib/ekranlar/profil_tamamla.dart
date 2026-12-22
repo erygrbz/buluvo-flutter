@@ -59,6 +59,10 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
         ilce: _ilce,
         dogumTarihi: "$_yil-${ikiHane(_ay!)}-${ikiHane(_gun!)}",
       );
+      if (!mounted) return;
+      // Bu ekran Navigator yiginina push edilmisti; kok sayfa degisse bile
+      // ustte kalip ekrani kilitliyordu. Once kapat, sonra oturumu ac.
+      Navigator.of(context).pop();
       widget.tamamlandi();
     } on ApiHata catch (e) {
       if (mounted) setState(() => _hata = e.mesaj);
@@ -86,7 +90,7 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
             controller: _ad,
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
-              labelText: "Adin",
+              labelText: "Adın",
               prefixIcon: Icon(Icons.badge_outlined, color: blvSolukGri),
             ),
             onChanged: (_) => setState(() {}),
