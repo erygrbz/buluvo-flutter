@@ -43,6 +43,22 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     }
   }
 
+  /// Begeni sonrasi kalan gunluk ucretsiz hakki bildirir; hak bittiyse
+  /// dogrudan jeton penceresini acar.
+  Future<void> _begeniHakki(Map<String, dynamic> d) async {
+    final kalan = (d["begeniKalan"] as num?)?.toInt();
+    if (kalan == null || !mounted) return;
+    if (kalan <= 0) {
+      await blvJetonGerekli(
+        context,
+        "Bugünkü ücretsiz beğenilerin bitti. Jetonla beğenmeye devam edebilirsin.",
+        baslik: "Ücretsiz beğenin bitti",
+      );
+    } else if (kalan <= 3) {
+      blvBildir(context, "Bugün $kalan ücretsiz beğenin kaldı.");
+    }
+  }
+
   Future<void> _begen(Map<String, dynamic> k) async {
     final id = k["id"].toString();
     if (_islemdeki != null) return;
@@ -56,8 +72,15 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
         blvBildir(context, "Begenin gonderildi.");
       }
       setState(() => _kisiler = _kisiler.where((x) => (x as Map)["id"].toString() != id).toList());
+      await _begeniHakki(d);
     } on ApiHata catch (e) {
-      if (mounted) blvBildir(context, e.mesaj, hata: true);
+      if (!mounted) return;
+      if (e.jetonYetersiz) {
+        await blvJetonGerekli(
+            context, "Beğenmek için jetonun yetmiyor. Hemen jeton alabilirsin.");
+      } else {
+        blvBildir(context, e.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Begeni gonderilemedi.", hata: true);
     } finally {
