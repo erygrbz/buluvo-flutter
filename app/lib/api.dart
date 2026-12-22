@@ -75,10 +75,10 @@ class Api {
     try {
       d = jsonDecode(utf8.decode(y.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
-      throw ApiHata(y.statusCode, "Sunucudan beklenmeyen bir yanit geldi.");
+      throw ApiHata(y.statusCode, "Sunucudan beklenmeyen bir yanıt geldi.");
     }
     if (y.statusCode >= 400 || d["ok"] != true) {
-      throw ApiHata(y.statusCode, (d["hata"] ?? "Bir hata olustu.").toString());
+      throw ApiHata(y.statusCode, (d["hata"] ?? "Bir hata oluştu.").toString());
     }
     return d;
   }
