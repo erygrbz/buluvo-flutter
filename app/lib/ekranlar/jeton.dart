@@ -335,13 +335,14 @@ class _JetonRozetiDurum extends State<JetonRozeti> {
 
 /// Jeton yetmediginde: ne icin gerektigini anlatan ve dogrudan magazaya
 /// goturen pencere. 402 alan her yerde bunu cagiriyoruz.
-Future<void> blvJetonGerekli(BuildContext baglam, String mesaj) async {
+Future<void> blvJetonGerekli(BuildContext baglam, String mesaj,
+    {String baslik = "Jetonun bitti"}) async {
   final al = await showDialog<bool>(
     context: baglam,
     builder: (b) => AlertDialog(
       backgroundColor: blvYuzey,
       surfaceTintColor: Colors.transparent,
-      title: const Text("Jetonun bitti"),
+      title: Text(baslik),
       content: Text(mesaj),
       actions: [
         TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Sonra")),
