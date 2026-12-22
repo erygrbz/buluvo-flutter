@@ -74,15 +74,25 @@ class _KabukDurum extends State<Kabuk> {
     }
   }
 
+  /// Sekme sayfasini her cagrida YENIDEN kurar. const kullanilmaz: const bir
+  /// widget tek ornek oldugu icin tema degisince yeniden cizilmez.
+  Widget _sayfa(int i) {
+    switch (i) {
+      case 1:
+        return KesfetEkrani(key: _kesfetAnahtar);
+      case 2:
+        return BegenilerEkrani(key: _begeniAnahtar);
+      case 3:
+        return SohbetlerEkrani(key: _sohbetAnahtar);
+      case 4:
+        return ProfilEkrani(cikisYapildi: widget.cikisYapildi);
+      default:
+        return DesteEkrani();
+    }
+  }
+
   @override
   Widget build(BuildContext baglam) {
-    final sayfalar = [
-      const DesteEkrani(),
-      KesfetEkrani(key: _kesfetAnahtar),
-      BegenilerEkrani(key: _begeniAnahtar),
-      SohbetlerEkrani(key: _sohbetAnahtar),
-      ProfilEkrani(cikisYapildi: widget.cikisYapildi),
-    ];
 
     return PopScope(
       canPop: false,
@@ -95,20 +105,30 @@ class _KabukDurum extends State<Kabuk> {
           setState(() => _sekme = 0);
         }
       },
-      child: _govde(sayfalar),
+      child: _govde(),
     );
   }
 
-  Widget _govde(List<Widget> sayfalar) {
+  Widget _govde() {
     return Scaffold(
       backgroundColor: blvZemin,
       body: IndexedStack(
         index: _sekme,
         children: [
-          for (var i = 0; i < sayfalar.length; i++)
+          for (var i = 0; i < 5; i++)
             Navigator(
               key: _gezgin[i],
-              onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => sayfalar[i]),
+              // Ic gezinme yigini tema degisince kaybolmasin diye sayfa
+              // yerinde yeniden kurulur: tum sekmeler ayni anda degisir.
+              onGenerateRoute: (_) => MaterialPageRoute(
+                builder: (_) => ValueListenableBuilder<BlvTemaKipi>(
+                  valueListenable: BlvTema.kip,
+                  builder: (ic, __, ___) {
+                    MediaQuery.platformBrightnessOf(ic);
+                    return _sayfa(i);
+                  },
+                ),
+              ),
             ),
         ],
       ),
