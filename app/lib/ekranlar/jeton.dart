@@ -63,7 +63,7 @@ class _JetonDurum extends State<JetonEkrani> {
     final playId = paket["playId"]?.toString();
     final urun = playId == null ? null : _playUrunler[playId];
     if (urun == null) {
-      blvBildir(context, "Bu paket su an Play Store'da bulunamadi.", hata: true);
+      blvBildir(context, "Bu paket şu an Play Store'da bulunamadı.", hata: true);
       return;
     }
     setState(() => _islemdeki = playId);
@@ -72,7 +72,7 @@ class _JetonDurum extends State<JetonEkrani> {
     } catch (_) {
       if (mounted) {
         setState(() => _islemdeki = null);
-        blvBildir(context, "Odeme ekrani acilamadi.", hata: true);
+        blvBildir(context, "Ödeme ekrani açılamadı.", hata: true);
       }
     }
   }
@@ -87,7 +87,7 @@ class _JetonDurum extends State<JetonEkrani> {
     } on ApiHata catch (e) {
       if (mounted) setState(() { _hata = e.mesaj; _yukleniyor = false; });
     } catch (_) {
-      if (mounted) setState(() { _hata = "Baglanti kurulamadi."; _yukleniyor = false; });
+      if (mounted) setState(() { _hata = "Bağlantı kurulamadı."; _yukleniyor = false; });
     }
   }
 
@@ -95,7 +95,7 @@ class _JetonDurum extends State<JetonEkrani> {
   Widget build(BuildContext baglam) {
     return Scaffold(
       backgroundColor: blvZemin,
-      appBar: AppBar(title: const Text("Jetonlarim")),
+      appBar: AppBar(title: const Text("Jetonlarım")),
       body: _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : _hata != null
@@ -131,7 +131,7 @@ class _JetonDurum extends State<JetonEkrani> {
                         Padding(
                           padding: EdgeInsets.only(top: 4),
                           child: Text(
-                            "Satin alma icin Google Play gerekli.",
+                            "Satın alma için Google Play gerekli.",
                             style: TextStyle(color: blvGri, fontSize: 12),
                           ),
                         ),
@@ -142,7 +142,7 @@ class _JetonDurum extends State<JetonEkrani> {
                       if ((_d!["hareketler"] as List? ?? const []).isEmpty)
                         Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text("Henuz hareket yok.", style: TextStyle(color: blvGri)),
+                          child: Text("Henüz hareket yok.", style: TextStyle(color: blvGri)),
                         ),
                       for (final h in (_d!["hareketler"] as List? ?? const []))
                         ListTile(
@@ -199,7 +199,7 @@ class _JetonDurum extends State<JetonEkrani> {
                               fontWeight: FontWeight.w800,
                               fontSize: 16)),
                       SizedBox(height: 3),
-                      Text("Mesajlasma disinda sinirsiz begeni",
+                      Text("Mesajlaşma dışında sınırsız beğeni",
                           style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ],
                   ),
@@ -243,20 +243,20 @@ class _JetonDurum extends State<JetonEkrani> {
   String _sebep(String? s) {
     switch (s) {
       case "mesaj":
-        return "Mesaj gonderimi";
+        return "Mesaj gönderimi";
       case "satin_alma":
       case "satinalma":
-        return "Satin alma";
+        return "Satın alma";
       case "hediye":
         return "Hediye";
       case "boost":
         return "Boost";
       case "vip":
-        return "VIP uyelik";
+        return "VIP üyelik";
       case "begeni":
-        return "Begeni";
+        return "Beğeni";
       case "foto_ac":
-        return "Fotograf acma";
+        return "Fotoğraf açma";
       default:
         return s ?? "Hareket";
     }
