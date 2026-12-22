@@ -28,18 +28,18 @@ class GoogleGiris {
       // Kod 10 = DEVELOPER_ERROR: imza parmak izi Google tarafinda tanimli degil.
       final ayrinti = "${e.code}: ${e.message ?? ""}";
       if (ayrinti.contains("10:")) {
-        throw ApiHata(0, "Google girisi su an kullanilamiyor. E-posta koduyla girebilirsin.");
+        throw ApiHata(0, "Google girişi şu an kullanılamıyor. E-posta koduyla girebilirsin.");
       }
-      throw ApiHata(0, "Google girisi tamamlanamadi. Tekrar dene ya da e-posta koduyla gir.");
+      throw ApiHata(0, "Google girişi tamamlanamadı. Tekrar dene ya da e-posta koduyla gir.");
     } catch (_) {
-      throw ApiHata(0, "Google girisi tamamlanamadi. Tekrar dene ya da e-posta koduyla gir.");
+      throw ApiHata(0, "Google girişi tamamlanamadı. Tekrar dene ya da e-posta koduyla gir.");
     }
     if (hesap == null) return null; // kullanici vazgecti
 
     final kimlik = await hesap.authentication;
     final idToken = kimlik.idToken;
     if (idToken == null || idToken.isEmpty) {
-      throw ApiHata(0, "Google kimligi alinamadi. Tekrar deneyin.");
+      throw ApiHata(0, "Google kimliği alınamadı. Tekrar deneyin.");
     }
 
     return Api.googleGiris(idToken);
