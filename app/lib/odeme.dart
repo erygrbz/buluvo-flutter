@@ -25,7 +25,7 @@ class Odeme {
     _basladi = true;
     _akis = _play.purchaseStream.listen(
       _akisGeldi,
-      onError: (_) => bildir?.call("Odeme servisine ulasilamadi.", hata: true),
+      onError: (_) => bildir?.call("Ödeme servisine ulaşılamadı.", hata: true),
     );
     await _play.restorePurchases().catchError((_) {});
   }
@@ -71,7 +71,7 @@ class Odeme {
           break;
 
         case PurchaseStatus.error:
-          bildir?.call(s.error?.message ?? "Satin alma tamamlanamadi.", hata: true);
+          bildir?.call(s.error?.message ?? "Satın alma tamamlanamadı.", hata: true);
           if (s.pendingCompletePurchase) await _play.completePurchase(s);
           break;
 
@@ -111,20 +111,20 @@ class Odeme {
       if (d["zatenIslendi"] == true) {
         tazele?.call();
       } else if (eklenen is num && eklenen > 0) {
-        bildir?.call("$eklenen jeton hesabina eklendi.");
+        bildir?.call("$eklenen jeton hesabına eklendi.");
         tazele?.call();
       }
     } on ApiHata catch (e) {
       // 503: dogrulama gecici olarak yapilamiyor -> makbuz tamamlanmaz,
       // bir sonraki acilista restorePurchases ile yeniden denenir.
       if (e.kod == 503) {
-        bildir?.call("Odeme alindi, jeton birazdan yuklenecek.", hata: true);
+        bildir?.call("Ödeme alındı, jeton birazdan yüklenecek.", hata: true);
       } else {
         bildir?.call(e.mesaj, hata: true);
         if (s.pendingCompletePurchase) await _play.completePurchase(s);
       }
     } catch (_) {
-      bildir?.call("Odeme alindi, jeton birazdan yuklenecek.", hata: true);
+      bildir?.call("Ödeme alındı, jeton birazdan yüklenecek.", hata: true);
     }
   }
 
@@ -133,17 +133,17 @@ class Odeme {
     try {
       final d = await Api.vipSatinalma(playId: s.productID, token: makbuz);
       if (s.pendingCompletePurchase) await _play.completePurchase(s);
-      if (d["tekrar"] != true) bildir?.call("VIP uyeligin basladi.");
+      if (d["tekrar"] != true) bildir?.call("VIP üyeliğin başladı.");
       tazele?.call();
     } on ApiHata catch (e) {
       if (e.kod == 503) {
-        bildir?.call("Odeme alindi, uyeligin birazdan acilacak.", hata: true);
+        bildir?.call("Ödeme alındı, üyeliğin birazdan açılacak.", hata: true);
       } else {
         bildir?.call(e.mesaj, hata: true);
         if (s.pendingCompletePurchase) await _play.completePurchase(s);
       }
     } catch (_) {
-      bildir?.call("Odeme alindi, uyeligin birazdan acilacak.", hata: true);
+      bildir?.call("Ödeme alındı, üyeliğin birazdan açılacak.", hata: true);
     }
   }
 }
