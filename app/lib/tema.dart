@@ -436,9 +436,9 @@ class BlvTema {
       case BlvTemaKipi.koyu:
         return "Koyu";
       case BlvTemaKipi.acik:
-        return "Acik";
+        return "Açık";
       case BlvTemaKipi.sistem:
-        return "Telefonla ayni";
+        return "Telefonla aynı";
     }
   }
 }
