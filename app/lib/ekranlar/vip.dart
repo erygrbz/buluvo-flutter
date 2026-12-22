@@ -225,7 +225,7 @@ class _VipEkraniDurum extends State<VipEkrani> {
               const Icon(Icons.card_giftcard, color: _altin, size: 18),
               const SizedBox(width: 7),
               Text(
-                "Bu pakette ${seçili["superLike"]} Super Like hediye",
+                "Bu pakette ${secili["superLike"]} Super Like hediye",
                 style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
             ],
