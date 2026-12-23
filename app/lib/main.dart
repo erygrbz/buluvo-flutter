@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "api.dart";
 import "bildirim.dart";
 import "odeme.dart";
+import "olcum.dart";
 import "tema.dart";
 import "ekranlar/acilis.dart";
 import "ekranlar/giris.dart";
@@ -35,6 +36,7 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
     await Api.baslat();
     await BlvTema.baslat();
     unawaited(Bildirim.baslat());
+    unawaited(Olcum.baslat());
     unawaited(Odeme.baslat());
     // Buluvo karsilamasi bir an gorunsun
     await Future<void>.delayed(const Duration(milliseconds: 900));
