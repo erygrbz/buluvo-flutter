@@ -1,7 +1,10 @@
 import "package:flutter/material.dart";
 import "package:in_app_purchase/in_app_purchase.dart";
 
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../odeme.dart";
 import "../tema.dart";
 import "vip.dart";
@@ -25,6 +28,7 @@ class _JetonDurum extends State<JetonEkrani> {
   @override
   void initState() {
     super.initState();
+    unawaited(Olcum.jetonEkrani("jeton_ekrani"));
     Odeme.bildir = (mesaj, {bool hata = false}) {
       if (!mounted) return;
       setState(() => _islemdeki = null);
