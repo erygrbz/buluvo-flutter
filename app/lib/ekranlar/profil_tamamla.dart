@@ -1,6 +1,9 @@
 import "package:flutter/material.dart";
 
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "../yerler.dart";
 
@@ -59,6 +62,7 @@ class _ProfilTamamlaDurum extends State<ProfilTamamlaEkrani> {
         ilce: _ilce,
         dogumTarihi: "$_yil-${ikiHane(_ay!)}-${ikiHane(_gun!)}",
       );
+      unawaited(Olcum.kayitTamamlandi("google"));
       if (!mounted) return;
       // Bu ekran Navigator yiginina push edilmisti; kok sayfa degisse bile
       // ustte kalip ekrani kilitliyordu. Once kapat, sonra oturumu ac.
