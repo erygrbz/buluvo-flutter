@@ -1,6 +1,9 @@
 import "package:flutter/material.dart";
 
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../google_giris.dart";
 import "../tema.dart";
 import "kayit.dart";
@@ -74,8 +77,9 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
         _iceriAl(profilVar);
       });
 
-  void _iceriAl(bool profilVar) {
+  void _iceriAl(bool profilVar, {String yontem = "kod"}) {
     if (profilVar) {
+      unawaited(Olcum.girisYapildi(yontem));
       widget.girisYapildi();
       return;
     }
@@ -88,13 +92,14 @@ class _GirisEkraniDurum extends State<GirisEkrani> {
 
   Future<void> _sifreyleGir() => _sar(() async {
         await Api.giris(_eposta.text.trim(), _sifre.text);
+        unawaited(Olcum.girisYapildi("sifre"));
         widget.girisYapildi();
       });
 
   Future<void> _googleIleGir() => _sar(() async {
         final sonuc = await GoogleGiris.girisYap();
         if (sonuc == null) return; // kullanici vazgecti
-        _iceriAl(sonuc);
+        _iceriAl(sonuc, yontem: "google");
       });
 
   @override
