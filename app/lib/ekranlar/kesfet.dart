@@ -1,6 +1,9 @@
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "profil_detay.dart";
 import "jeton.dart";
@@ -65,8 +68,10 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     setState(() => _islemdeki = id);
     try {
       final d = await Api.begen(id);
+      unawaited(Olcum.begeni("kesfet"));
       if (!mounted) return;
       if (d["eslesme"] == true && d["sohbet"] != null) {
+        unawaited(Olcum.eslesme());
         blvBildir(context, "${k["ad"] ?? "Bu kisi"} ile eşleştiniz!");
       } else {
         blvBildir(context, "Beğenin gönderildi.");
