@@ -5,6 +5,7 @@ import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
 
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "../yerler.dart";
 import "jeton.dart";
@@ -186,8 +187,10 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
     try {
       if (begen) {
         final d = await Api.begen(kart["id"].toString());
+        unawaited(Olcum.begeni("deste"));
         if (!mounted) return;
         if (d["eslesme"] == true && d["sohbet"] != null) {
+          unawaited(Olcum.eslesme());
           _eslesmeGoster(kart, d["sohbet"].toString());
         } else {
           await _begeniHakki(d);
