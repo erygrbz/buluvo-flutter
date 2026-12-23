@@ -7,7 +7,10 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:image_picker/image_picker.dart";
 
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "profil_detay.dart";
 import "jeton.dart";
@@ -160,6 +163,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     setState(() => _gonderiliyor = true);
     try {
       await Api.mesajGonder(widget.sohbetId, metin);
+      unawaited(Olcum.mesajGonderildi());
       if (hazirMetin == null) _giris.clear();
       await _getir();
     } on ApiHata catch (h) {
