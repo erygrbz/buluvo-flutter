@@ -1,5 +1,8 @@
 import "package:flutter/material.dart";
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "../yerler.dart";
 
@@ -175,6 +178,8 @@ class _ProfilDuzenleDurum extends State<ProfilDuzenleEkrani> {
       setState(() {
         _tamamlanma = (e["tamamlanma"] as num?)?.toInt() ?? _tamamlanma;
         _rozet = e["rozet"] == true;
+        unawaited(Olcum.profilTamamlandi(_tamamlanma));
+        if (_rozet) unawaited(Olcum.maviTik());
         _eksikler = ((e["eksikler"] as List?) ?? const [])
             .map((x) => x.toString())
             .toList();
