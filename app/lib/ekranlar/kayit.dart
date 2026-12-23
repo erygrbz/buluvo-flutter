@@ -1,6 +1,9 @@
 import "package:flutter/material.dart";
 
+import "dart:async";
+
 import "../api.dart";
+import "../olcum.dart";
 import "../tema.dart";
 import "../yerler.dart";
 
@@ -166,6 +169,7 @@ class _KayitEkraniDurum extends State<KayitEkrani> {
           rethrow;
         }
 
+        unawaited(Olcum.kayitTamamlandi("eposta"));
         if (!mounted) return;
         Navigator.of(context).pop();
         widget.kayitTamamlandi();
