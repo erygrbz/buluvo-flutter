@@ -3,6 +3,7 @@ import "dart:async";
 import "package:in_app_purchase/in_app_purchase.dart";
 
 import "api.dart";
+import "olcum.dart";
 
 /// Google Play uzerinden jeton satin alma.
 ///
@@ -18,6 +19,9 @@ class Odeme {
   static void Function()? tazele;
 
   static bool _basladi = false;
+
+  /// Play'den gelen urun bilgileri; satin alma olayina fiyat yazmak icin.
+  static final Map<String, ProductDetails> _fiyat = {};
 
   /// Uygulama acilisinda bir kez. Yarim kalan satin almalar da burada toplanir.
   static Future<void> baslat() async {
@@ -43,6 +47,9 @@ class Odeme {
   static Future<Map<String, ProductDetails>> urunler(Set<String> kimlikler) async {
     if (kimlikler.isEmpty) return {};
     final y = await _play.queryProductDetails(kimlikler);
+    for (final u in y.productDetails) {
+      _fiyat[u.id] = u;
+    }
     return {for (final u in y.productDetails) u.id: u};
   }
 
@@ -108,6 +115,15 @@ class Odeme {
       if (s.pendingCompletePurchase) await _play.completePurchase(s);
 
       final eklenen = d["eklenen"];
+      if (d["zatenIslendi"] != true) {
+        final u = _fiyat[s.productID];
+        unawaited(Olcum.jetonAlindi(
+          urun: s.productID,
+          tutar: u?.rawPrice,
+          paraBirimi: u?.currencyCode,
+          jeton: eklenen is num ? eklenen.toInt() : null,
+        ));
+      }
       if (d["zatenIslendi"] == true) {
         tazele?.call();
       } else if (eklenen is num && eklenen > 0) {
@@ -133,7 +149,15 @@ class Odeme {
     try {
       final d = await Api.vipSatinalma(playId: s.productID, token: makbuz);
       if (s.pendingCompletePurchase) await _play.completePurchase(s);
-      if (d["tekrar"] != true) bildir?.call("VIP üyeliğin başladı.");
+      if (d["tekrar"] != true) {
+        final u = _fiyat[s.productID];
+        unawaited(Olcum.vipBasladi(
+          urun: s.productID,
+          tutar: u?.rawPrice,
+          paraBirimi: u?.currencyCode,
+        ));
+        bildir?.call("VIP üyeliğin başladı.");
+      }
       tazele?.call();
     } on ApiHata catch (e) {
       if (e.kod == 503) {
