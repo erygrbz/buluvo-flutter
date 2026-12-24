@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
@@ -66,6 +67,21 @@ List<BoxShadow> blvGolge({double y = 10, double bulanik = 30}) => [
       ),
     ];
 
+/// Uctan uca ekranda sistem cubuklarinin stili.
+/// Cubuklar saydam; simge rengini zemine gore secmezsek acik temada
+/// beyaz simgeler beyaz zeminde kayboluyor.
+SystemUiOverlayStyle blvSistemCubugu() => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness:
+          blvAcikTema ? Brightness.dark : Brightness.light,
+      // iOS tarafi ters mantikla calisir: burasi cubugun zemini.
+      statusBarBrightness: blvAcikTema ? Brightness.light : Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness:
+          blvAcikTema ? Brightness.dark : Brightness.light,
+    );
+
 ThemeData blvTema() {
   final taban = ThemeData(
     useMaterial3: true,
@@ -84,6 +100,9 @@ ThemeData blvTema() {
     appBarTheme: AppBarTheme(
       backgroundColor: blvZemin,
       foregroundColor: blvLacivert,
+      // AppBar varsayilan olarak kendi cubuk stilini dayatir; koktekiyle
+      // ayni yapmazsak sayfalar arasi gecerken simge rengi titriyor.
+      systemOverlayStyle: blvSistemCubugu(),
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
