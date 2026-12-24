@@ -169,6 +169,19 @@ grep -q ACCESS_COARSE_LOCATION "$M" || sed -i \
 grep -q ACCESS_FINE_LOCATION "$M" || sed -i \
   's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application|' "$M"
 
+# --- Meta (Facebook) uygulama olaylari: SDK manifest birlesiminde bu
+# iki anahtari bekliyor, yoksa hata ayiklama derlemesi calisma aninda duser.
+mkdir -p android/app/src/main/res/values
+cat > android/app/src/main/res/values/buluvo_meta.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="facebook_app_id">3280464072285960</string>
+    <string name="facebook_client_token">a8e04923316e67aff1e4309b308fe2a8</string>
+</resources>
+XML
+grep -q "com.facebook.sdk.ApplicationId" "$M" || sed -i \
+  's|</application>|    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id"/>\n        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token"/>\n    </application>|' "$M"
+
 # --- Firebase (kontrol icin bos google-services.json) ---
 python3 - <<'PY'
 import re, json
