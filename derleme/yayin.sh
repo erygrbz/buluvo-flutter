@@ -187,6 +187,21 @@ grep -q ACCESS_FINE_LOCATION "$M" || sed -i \
 grep -q default_notification_channel_id "$M" || sed -i \
   's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' "$M"
 
+# --- Meta (Facebook) uygulama olaylari ---
+# App ID sayisal oldugu icin manifeste DOGRUDAN yazilmaz: Android onu int
+# olarak okuyup basamak kaybediyor. Bu yuzden string kaynagi uzerinden verilir.
+mkdir -p android/app/src/main/res/values
+cat > android/app/src/main/res/values/buluvo_meta.xml <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="facebook_app_id">3280464072285960</string>
+    <string name="facebook_client_token">a8e04923316e67aff1e4309b308fe2a8</string>
+</resources>
+XML
+grep -q "com.facebook.sdk.ApplicationId" "$M" || sed -i \
+  's|</application>|    <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id"/>\n        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token"/>\n    </application>|' "$M"
+echo "Meta uygulama olaylari: manifest + string kaynagi tamam"
+
 # --- Firebase ---
 echo "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
 python3 - <<'PY'
