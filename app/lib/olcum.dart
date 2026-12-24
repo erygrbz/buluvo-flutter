@@ -1,15 +1,17 @@
+import "package:facebook_app_events/facebook_app_events.dart";
 import "package:firebase_analytics/firebase_analytics.dart";
 import "package:firebase_core/firebase_core.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-/// Tek olcum noktasi. Google (Firebase) su an bagli; Meta ve TikTok
-/// SDK'lari eklendiginde ayni cagrilar oraya da yonlendirilecek, ekran
-/// kodlari degismeyecek.
+/// Tek olcum noktasi. Google (Firebase) ve Meta bagli; TikTok SDK'si
+/// eklendiginde ayni cagrilar oraya da yonlendirilecek, ekran kodlari
+/// degismeyecek.
 ///
 /// Olay adlari Google Ads'in iceri aktarabilmesi icin GA4 standardina
 /// uyar (sign_up, login, purchase). Geri kalani ozel olaydir.
 class Olcum {
   static FirebaseAnalytics? _fa;
+  static FacebookAppEvents? _meta;
   static bool _acik = false;
 
   /// Acilista bir kez. Firebase zaten baslatildiysa tekrar baslatmaz.
@@ -23,12 +25,35 @@ class Olcum {
     } catch (_) {
       _acik = false;
     }
+    // Meta ayri try icinde: Firebase patlarsa Meta yine calissin, tersi de.
+    try {
+      final m = FacebookAppEvents();
+      await m.setAdvertiserTracking(enabled: true);
+      _meta = m;
+    } catch (_) {
+      _meta = null;
+    }
   }
 
   static Future<void> _olay(String ad, [Map<String, Object>? p]) async {
-    if (!_acik || _fa == null) return;
+    if (_acik && _fa != null) {
+      try {
+        await _fa!.logEvent(name: ad, parameters: p);
+      } catch (_) {}
+    }
+    if (_meta != null) {
+      try {
+        await _meta!.logEvent(name: ad, parameters: p);
+      } catch (_) {}
+    }
+  }
+
+  /// Meta tarafinin standart satin alma olayi. GA4'e giden "purchase"
+  /// olayina ek olarak cagrilir; Meta gelir optimizasyonu bunu bekler.
+  static Future<void> _metaSatinAlma(double? tutar, String? paraBirimi) async {
+    if (_meta == null || tutar == null || paraBirimi == null) return;
     try {
-      await _fa!.logEvent(name: ad, parameters: p);
+      await _meta!.logPurchase(amount: tutar, currency: paraBirimi);
     } catch (_) {}
   }
 
@@ -42,14 +67,25 @@ class Olcum {
   // --- Oturum ---------------------------------------------------------
 
   /// Yeni hesap acildi. yontem: "eposta" | "google"
-  static Future<void> kayitTamamlandi(String yontem) =>
-      _olay("sign_up", {"method": yontem});
+  static Future<void> kayitTamamlandi(String yontem) async {
+    await _olay("sign_up", {"method": yontem});
+    if (_meta != null) {
+      try {
+        await _meta!.logCompletedRegistration(registrationMethod: yontem);
+      } catch (_) {}
+    }
+  }
 
   /// Mevcut hesapla giris. yontem: "sifre" | "kod" | "google"
   static Future<void> girisYapildi(String yontem) =>
       _olay("login", {"method": yontem});
 
   static Future<void> cikisYapildi() async {
+    if (_meta != null) {
+      try {
+        await _meta!.clearUserID();
+      } catch (_) {}
+    }
     await _ozellik("cinsiyet", null);
     await _ozellik("sehir", null);
     await _ozellik("yas_araligi", null);
@@ -63,6 +99,11 @@ class Olcum {
     String? sehir,
     int? yas,
   }) async {
+    if (id != null && _meta != null) {
+      try {
+        await _meta!.setUserID(id);
+      } catch (_) {}
+    }
     if (!_acik || _fa == null) return;
     try {
       if (id != null) await _fa!.setUserId(id: id);
@@ -122,29 +163,33 @@ class Olcum {
     double? tutar,
     String? paraBirimi,
     int? jeton,
-  }) =>
-      _olay("purchase", {
-        "transaction_id": urun,
-        "item_id": urun,
-        "item_category": "jeton",
-        if (tutar != null) "value": tutar,
-        if (paraBirimi != null) "currency": paraBirimi,
-        if (jeton != null) "quantity": jeton,
-      });
+  }) async {
+    await _olay("purchase", {
+      "transaction_id": urun,
+      "item_id": urun,
+      "item_category": "jeton",
+      if (tutar != null) "value": tutar,
+      if (paraBirimi != null) "currency": paraBirimi,
+      if (jeton != null) "quantity": jeton,
+    });
+    await _metaSatinAlma(tutar, paraBirimi);
+  }
 
   /// VIP aboneligi basladi.
   static Future<void> vipBasladi({
     required String urun,
     double? tutar,
     String? paraBirimi,
-  }) =>
-      _olay("purchase", {
-        "transaction_id": urun,
-        "item_id": urun,
-        "item_category": "vip",
-        if (tutar != null) "value": tutar,
-        if (paraBirimi != null) "currency": paraBirimi,
-      });
+  }) async {
+    await _olay("purchase", {
+      "transaction_id": urun,
+      "item_id": urun,
+      "item_category": "vip",
+      if (tutar != null) "value": tutar,
+      if (paraBirimi != null) "currency": paraBirimi,
+    });
+    await _metaSatinAlma(tutar, paraBirimi);
+  }
 
   /// Jeton ekrani acildi (satin alma hunisinin baslangici).
   static Future<void> jetonEkrani(String neden) =>
