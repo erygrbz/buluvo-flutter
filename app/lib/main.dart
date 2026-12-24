@@ -1,5 +1,6 @@
 import "dart:async";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "api.dart";
 import "bildirim.dart";
 import "odeme.dart";
@@ -11,6 +12,11 @@ import "ekranlar/kabuk.dart";
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Android 15 (SDK 35) uctan uca ekrani zorunlu kiliyor. Modu acikca
+  // bildirmezsek sistem cubuklarinin altinda siyah seritler kaliyor ve
+  // Play Console "Uctan uca ekran tum kullanicilara gosterilmeyebilir"
+  // uyarisi veriyor.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const BuluvoUygulama());
 }
 
@@ -62,15 +68,20 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
       builder: (b, kip, _) {
         final sistem = MediaQuery.platformBrightnessOf(b);
         blvAcikTema = BlvTema.acikMi(sistem);
-        return MaterialApp(
-          title: "Buluvo",
-          debugShowCheckedModeBanner: false,
-          theme: blvTema(),
-          home: !_hazir
-              ? const AcilisEkrani()
-              : _oturum
-                  ? Kabuk(cikisYapildi: () => _oturumDegisti(false))
-                  : GirisEkrani(girisYapildi: () => _oturumDegisti(true)),
+        // Uctan uca ekranda sistem cubuklari saydam kalir; simgelerinin
+        // rengini biz soyleriz, yoksa acik temada beyaz-uzerine-beyaz olur.
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: blvSistemCubugu(),
+          child: MaterialApp(
+            title: "Buluvo",
+            debugShowCheckedModeBanner: false,
+            theme: blvTema(),
+            home: !_hazir
+                ? const AcilisEkrani()
+                : _oturum
+                    ? Kabuk(cikisYapildi: () => _oturumDegisti(false))
+                    : GirisEkrani(girisYapildi: () => _oturumDegisti(true)),
+          ),
         );
       },
     );
