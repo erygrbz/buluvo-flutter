@@ -292,11 +292,27 @@ class JetonRozeti extends StatefulWidget {
   State<JetonRozeti> createState() => _JetonRozetiDurum();
 }
 
-class _JetonRozetiDurum extends State<JetonRozeti> {
+class _JetonRozetiDurum extends State<JetonRozeti>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     JetonDurum.tazele();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState durum) {
+    // Uygulama arka plandayken jeton harcanmis ya da satin alinmis olabilir
+    // (baska cihaz, Play Store iadesi, sunucu tarafi dusum). One gelince
+    // rozetin eski degeri gostermemesi icin bakiyeyi tazeliyoruz.
+    if (durum == AppLifecycleState.resumed) JetonDurum.tazele();
   }
 
   Future<void> _ac() async {
