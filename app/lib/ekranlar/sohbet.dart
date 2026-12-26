@@ -177,6 +177,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     } catch (_) {
       if (mounted) blvBildir(context, "Mesaj gönderilemedi.", hata: true);
     } finally {
+      // Her denemeden sonra bakiyeyi sunucudan tazele: mesaj gittiyse jeton
+      // dustu, gitmediyse rozetin eski degeri gostermesi kafa karistiriyordu.
+      unawaited(JetonDurum.tazele());
       if (mounted) setState(() => _gonderiliyor = false);
     }
   }
@@ -273,6 +276,7 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
     } on ApiHata catch (h) {
       if (!mounted) return;
       if (h.jetonYetersiz) {
+        unawaited(JetonDurum.tazele());
         await blvJetonGerekli(
             context, "Fotoğrafı açmak için jetonun yetmiyor. Hemen jeton alabilirsin.");
       } else {
