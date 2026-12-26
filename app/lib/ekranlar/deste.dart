@@ -935,6 +935,16 @@ class _DesteEkraniDurum extends State<DesteEkrani> {
           ),
         ),
 
+        // Kartin her yerine dokunmak profili acar. Eskiden yalnizca sag alttaki
+        // ok dugmesi actigi icin kullanicilar fotografa dokunup tepki alamiyordu.
+        // Bu katmandan SONRA gelen cocuklar (ok dugmesi, bilgi sutunu) ustte
+        // kaldigi icin kendi dokunuslarini kaybetmez.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _profilAc(kart),
+          child: const SizedBox.expand(),
+        ),
+
         Positioned(
           right: 14,
           bottom: _altGuvenli + 14,
