@@ -365,7 +365,7 @@ Future<void> blvJetonGerekli(BuildContext baglam, String mesaj,
       title: Text(baslik),
       content: Text(mesaj),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(b, false), child: const Text("Sonra")),
+        // "Sonra" secenegi kaldirildi (28 Aralik istegi): tek yol jeton almak.
         FilledButton.icon(
           onPressed: () => Navigator.pop(b, true),
           icon: const Icon(Icons.toll, size: 18),
