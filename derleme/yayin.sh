@@ -184,6 +184,9 @@ grep -q ACCESS_COARSE_LOCATION "$M" || sed -i \
   's|<application|<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' "$M"
 grep -q ACCESS_FINE_LOCATION "$M" || sed -i \
   's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application|' "$M"
+# Reklam kimligi izni: Play beyani "kullaniyor" oldugu icin manifestte bulunmali (1132+).
+grep -q 'gms.permission.AD_ID' "$M" || sed -i \
+  's|<application|<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>\n    <application|' "$M"
 grep -q default_notification_channel_id "$M" || sed -i \
   's|</application>|    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="blv_bildirim_v2"/>\n    </application>|' "$M"
 
