@@ -10,6 +10,7 @@ import "deste.dart";
 import "kesfet.dart";
 import "sohbetler.dart";
 import "profil.dart";
+import "foto_zorunlu.dart";
 
 /// Alt menulu ana kabuk. Menu buluvo.com ile ayni:
 /// Kaydir / Kesfet / Begeniler / Sohbet / Profil, pembe aktif renk, sayac rozetleri.
@@ -38,6 +39,8 @@ class _KabukDurum extends State<Kabuk> {
     super.initState();
     _rozetleriGetir();
     _rozetSaat = Timer.periodic(const Duration(seconds: 25), (_) => _rozetleriGetir());
+    // En az 2 fotograf kurali (madde 2): eksikse kapatilamaz ekran acilir.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fotoKontrol());
   }
 
   @override
@@ -46,14 +49,38 @@ class _KabukDurum extends State<Kabuk> {
     super.dispose();
   }
 
+  /// En az 2 onayli/bekleyen fotograf yoksa zorunlu fotograf ekranini acar.
+  Future<void> _fotoKontrol() async {
+    try {
+      final d = await Api.fotoListe();
+      final liste = (d["fotograflar"] as List?) ?? (d["fotolar"] as List?) ?? const [];
+      int sayi = 0;
+      for (final x in liste) {
+        if (x is Map && (x["status"] ?? "") != "rejected") sayi++;
+      }
+      if (sayi >= FotoZorunluEkrani.gerekli || !mounted) return;
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const FotoZorunluEkrani(),
+      ));
+    } catch (_) {
+      // liste okunamazsa kullaniciyi kilitleme
+    }
+  }
+
   Future<void> _rozetleriGetir() async {
     try {
       final d = await Api.okunmamis();
       if (!mounted) return;
+      final eskiBegeni = _begeniRozet;
       setState(() {
         _mesajRozet = (d["mesaj"] as num?)?.toInt() ?? 0;
         _begeniRozet = (d["begeni"] as num?)?.toInt() ?? 0;
       });
+      // Begenenler sekmesi acikken yeni begeni gelirse liste kendiliginden tazelensin.
+      if (_sekme == 2 && _begeniRozet != eskiBegeni) {
+        _begeniAnahtar.currentState?.yenile();
+      }
     } catch (_) {
       // rozet onemsiz; sessizce gec
     }
