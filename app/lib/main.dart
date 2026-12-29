@@ -8,7 +8,29 @@ import "olcum.dart";
 import "tema.dart";
 import "ekranlar/acilis.dart";
 import "ekranlar/giris.dart";
+import "ekranlar/jeton.dart";
 import "ekranlar/kabuk.dart";
+
+/// Uygulamanin kok gezgini: ekranlarin disindan pencere acmak icin.
+final GlobalKey<NavigatorState> blvGezgin = GlobalKey<NavigatorState>();
+
+/// Ayni anda birden cok "jetonun bitti" penceresi acilmasin.
+bool _jetonPenceresiAcik = false;
+
+/// 402 gelen ve ekraninda ozel olarak karsilanmayan her istek burada biter:
+/// kullaniciya jeton alma penceresi gosterilir.
+Future<void> _jetonBittiGoster(String mesaj) async {
+  if (_jetonPenceresiAcik) return;
+  final b = blvGezgin.currentContext;
+  if (b == null) return;
+  _jetonPenceresiAcik = true;
+  try {
+    await blvJetonGerekli(b, mesaj.isEmpty ? "Bu islem icin jetonun yetmiyor." : mesaj);
+  } catch (_) {
+  } finally {
+    _jetonPenceresiAcik = false;
+  }
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +39,9 @@ Future<void> main() async {
   // Play Console "Uctan uca ekran tum kullanicilara gosterilmeyebilir"
   // uyarisi veriyor.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // Jeton yetmedigi her yerde (mesaj, begeni, fotograf, begenenleri gorme)
+  // satin alma penceresi acilsin.
+  Api.jetonBitti = (mesaj) => unawaited(_jetonBittiGoster(mesaj));
   runApp(const BuluvoUygulama());
 }
 
@@ -73,6 +98,7 @@ class _BuluvoUygulamaDurum extends State<BuluvoUygulama> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: blvSistemCubugu(),
           child: MaterialApp(
+            navigatorKey: blvGezgin,
             title: "Buluvo",
             debugShowCheckedModeBanner: false,
             theme: blvTema(),

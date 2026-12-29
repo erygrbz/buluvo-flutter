@@ -234,8 +234,16 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
       final onizleme = await _onizlemeUret(ham);
       await Api.mesajFotoGonder(widget.sohbetId, base64Encode(ham), onizleme);
       await _getir();
+      await JetonDurum.tazele();
     } on ApiHata catch (h) {
-      if (mounted) blvBildir(context, h.mesaj, hata: true);
+      if (!mounted) return;
+      if (h.jetonYetersiz) {
+        unawaited(JetonDurum.tazele());
+        await blvJetonGerekli(
+            context, "Fotoğraf göndermek için jetonun yetmiyor. Hemen jeton alabilirsin.");
+      } else {
+        blvBildir(context, h.mesaj, hata: true);
+      }
     } catch (_) {
       if (mounted) blvBildir(context, "Fotoğraf gönderilemedi.", hata: true);
     } finally {
