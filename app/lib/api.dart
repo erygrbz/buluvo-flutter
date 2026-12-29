@@ -20,6 +20,10 @@ class ApiHata implements Exception {
 }
 
 class Api {
+  /// Jeton yetmedigi (402) her istekte cagrilir. Ekran kendi icinde
+  /// yakalamadiysa uygulama bunu kullanarak satin alma penceresini acar.
+  static void Function(String mesaj)? jetonBitti;
+
   static String? _token;
   static String? get token => _token;
   static bool get oturumVar => _token != null;
@@ -78,7 +82,13 @@ class Api {
       throw ApiHata(y.statusCode, "Sunucudan beklenmeyen bir yanıt geldi.");
     }
     if (y.statusCode >= 400 || d["ok"] != true) {
-      throw ApiHata(y.statusCode, (d["hata"] ?? "Bir hata oluştu.").toString());
+      final h = ApiHata(y.statusCode, (d["hata"] ?? "Bir hata oluştu.").toString());
+      if (h.jetonYetersiz) {
+        try {
+          jetonBitti?.call(h.mesaj);
+        } catch (_) {}
+      }
+      throw h;
     }
     return d;
   }
