@@ -46,17 +46,20 @@ class KesfetEkraniDurum extends State<KesfetEkrani> {
     }
   }
 
-  /// Begeni sonrasi kalan gunluk ucretsiz hakki bildirir; hak bittiyse
-  /// dogrudan jeton penceresini acar.
+  /// Begeni sonrasi bilgilendirme. Jeton penceresi YALNIZCA bakiye
+  /// yetmeyince (402) acilir; o durum _begen'deki catch'te ele alinir.
+  /// Jeton varken begeni sessizce jetonla gider, kisa bildirim gosterilir.
   Future<void> _begeniHakki(Map<String, dynamic> d) async {
+    if (!mounted) return;
+    final harcanan = (d["harcanan"] as num?)?.toInt() ?? 0;
+    if (harcanan > 0) {
+      blvBildir(context, "Beğeni için $harcanan jeton kullanıldı.");
+      return;
+    }
     final kalan = (d["begeniKalan"] as num?)?.toInt();
-    if (kalan == null || !mounted) return;
+    if (kalan == null) return;
     if (kalan <= 0) {
-      await blvJetonGerekli(
-        context,
-        "Bugünkü ücretsiz beğenilerin bitti. Jetonla beğenmeye devam edebilirsin.",
-        baslik: "Ücretsiz beğenin bitti",
-      );
+      blvBildir(context, "Bugünkü ücretsiz beğenilerin bitti; beğeniler artık jetonla devam eder.");
     } else if (kalan <= 3) {
       blvBildir(context, "Bugün $kalan ücretsiz beğenin kaldı.");
     }
