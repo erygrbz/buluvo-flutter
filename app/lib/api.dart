@@ -317,6 +317,16 @@ class Api {
     await post("/v1/kimlik/sifre-yenile", {"eposta": eposta, "kod": kod, "sifre": sifre});
   }
 
+  /// Yazma sinyali: moderator panelinde "yaziyor..." gostergesi icin.
+  /// Ekran en cok 3 saniyede bir cagirir; sinyal kaybi onemsizdir.
+  static Future<void> yaziyor(String sohbetId) async {
+    try {
+      await post("/v1/sohbet/yaziyor", {"m": sohbetId});
+    } catch (_) {
+      // gosterge sinyali; hata yutulur
+    }
+  }
+
   /// Uzun yoklama: yeni mesaj gelene kadar sunucu istegi acik tutar (en fazla ~25 sn).
   static Future<Map<String, dynamic>> mesajBekle(String sohbetId, String? sonMesajId) async {
     final y = Uri.parse("$kApiTaban/v1/sohbet/$sohbetId/bekle"
