@@ -58,6 +58,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
   /// Cagiran ekran kimligi vermediyse sunucu yanitindan ogrenilir.
   String? _kisiId;
 
+  /// Panelde "yazıyor…" göstergesi için son sinyal zamanı.
+  DateTime _sonYaziyor = DateTime.fromMillisecondsSinceEpoch(0);
+
   static const List<String> _emojiler = [
     "😀", "😁", "😂", "🤣", "😊", "😍", "🥰", "😘",
     "😉", "😎", "🤗", "🤔", "😴", "😢", "😭", "😡",
@@ -155,6 +158,14 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
         _kaydirma.jumpTo(_kaydirma.position.maxScrollExtent);
       }
     });
+  }
+
+  /// Moderatör panelindeki "yazıyor…" göstergesi için en çok 3 saniyede bir sinyal yollar.
+  void _yaziyorBildir() {
+    final simdi = DateTime.now();
+    if (simdi.difference(_sonYaziyor).inSeconds < 3) return;
+    _sonYaziyor = simdi;
+    unawaited(Api.yaziyor(widget.sohbetId));
   }
 
   Future<void> _gonder({String? hazirMetin}) async {
@@ -794,6 +805,9 @@ class _SohbetEkraniDurum extends State<SohbetEkrani> {
                   hintText: "Mesaj yaz...",
                   contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
+                onChanged: (v) {
+                  if (v.trim().isNotEmpty) _yaziyorBildir();
+                },
                 onSubmitted: (_) => _gonder(),
               ),
             ),
